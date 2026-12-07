@@ -149,16 +149,15 @@ export function JobApplicationForm() {
 
       <p className="text-sm leading-6 text-muted">
         Only shortlisted candidates will be contacted when opportunities become
-        available.
+        available. To submit your application and CV, please contact us directly by email or WhatsApp.
       </p>
 
       {submitted ? (
         <div
           role="status"
-          className="rounded-md border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800"
+          className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900"
         >
-          Your application has been prepared on this website. Connect file storage
-          and an API endpoint to submit it to WorkBridge automatically.
+          Your application details are ready, but have not been sent. Please contact us by email or WhatsApp to submit your CV.
         </div>
       ) : null}
 
@@ -168,7 +167,7 @@ export function JobApplicationForm() {
         className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy px-6 text-sm font-bold text-white shadow-soft transition hover:bg-navy-deep disabled:cursor-not-allowed disabled:opacity-70 md:w-fit"
       >
         <Send aria-hidden="true" className="h-4 w-4" />
-        {submitting ? "Preparing application..." : "Apply for Jobs"}
+        {submitting ? "Checking details..." : "Check Application Details"}
       </button>
     </form>
   );

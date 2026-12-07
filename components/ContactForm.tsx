@@ -103,13 +103,16 @@ export function ContactForm() {
         error={errors.message}
       />
 
+      <p className="text-sm leading-6 text-muted">
+        To send your inquiry, please contact us directly using the contact details on this page.
+      </p>
+
       {submitted ? (
         <div
           role="status"
-          className="rounded-md border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800"
+          className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900"
         >
-          Your inquiry has been prepared on this website. Connect a backend or
-          email service to send it automatically.
+          Your inquiry details are ready, but have not been sent. Please contact us directly by email, phone, or WhatsApp.
         </div>
       ) : null}
 
@@ -119,7 +122,7 @@ export function ContactForm() {
         className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy px-6 text-sm font-bold text-white shadow-soft transition hover:bg-navy-deep disabled:cursor-not-allowed disabled:opacity-70 md:w-fit"
       >
         <Send aria-hidden="true" className="h-4 w-4" />
-        {submitting ? "Preparing inquiry..." : "Send Inquiry"}
+        {submitting ? "Checking details..." : "Check Inquiry Details"}
       </button>
     </form>
   );

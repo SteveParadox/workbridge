@@ -185,13 +185,16 @@ export function StaffRequestForm() {
         placeholder="Tell us about shift type, location details, experience expectations, or any special requirements."
       />
 
+      <p className="text-sm leading-6 text-muted">
+        To send your staffing request, please contact us directly by phone, email, or WhatsApp.
+      </p>
+
       {submitted ? (
         <div
           role="status"
-          className="rounded-md border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800"
+          className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900"
         >
-          Your request has been prepared on this website. Connect an API or email
-          service to send it to the WorkBridge team automatically.
+          Your request details are ready, but have not been sent. Please contact us directly to complete your request.
         </div>
       ) : null}
 
@@ -201,7 +204,7 @@ export function StaffRequestForm() {
         className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy px-6 text-sm font-bold text-white shadow-soft transition hover:bg-navy-deep disabled:cursor-not-allowed disabled:opacity-70 md:w-fit"
       >
         <Send aria-hidden="true" className="h-4 w-4" />
-        {submitting ? "Preparing request..." : "Request Staff"}
+        {submitting ? "Checking details..." : "Check Request Details"}
       </button>
     </form>
   );

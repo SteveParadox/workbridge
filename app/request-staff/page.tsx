@@ -17,7 +17,7 @@ export default function RequestStaffPage() {
           <SectionHeading
             eyebrow="Request Staff"
             title="Tell Us the Staff You Need"
-            text="Share the role, location, and start date. The form is structured for a future API or email workflow without pretending to submit data today."
+            text="Share the role, location, and preferred start date so we can help you find the right staff."
           />
           <div className="grid gap-3 sm:grid-cols-2">
             {trustIndicators.map((item) => {

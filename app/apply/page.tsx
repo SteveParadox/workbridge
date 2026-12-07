@@ -16,7 +16,7 @@ export default function ApplyPage() {
           <SectionHeading
             eyebrow="For Job Seekers"
             title="Looking for Your Next Opportunity?"
-            text="Apply through WorkBridge Consulting and Staffing NG Solutions Enterprise. Candidate information can be routed to storage or an application API when a backend is connected."
+            text="Apply through WorkBridge Consulting and Staffing NG Solutions Enterprise."
           />
         </div>
       </section>

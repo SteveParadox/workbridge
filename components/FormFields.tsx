@@ -98,7 +98,7 @@ export function FileField({
           {fileName || "Upload CV"}
         </span>
         <span className="text-sm font-medium text-muted">
-          PDF, DOC, or DOCX. Frontend upload is ready for storage integration.
+          Accepted formats: PDF, DOC, or DOCX.
         </span>
         <input
           type="file"
