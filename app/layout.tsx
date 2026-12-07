@@ -6,6 +6,7 @@ import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { SiteChrome } from "@/components/SiteChrome";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -60,11 +61,9 @@ export default function RootLayout({
   return (
     <html lang="en-NG" className={inter.variable}>
       <body>
-        <Navbar />
-        <main>{children}</main>
-        <Footer />
-        <WhatsAppButton />
-        <Analytics />
+        <SiteChrome before={<Navbar />} after={<><Footer /><WhatsAppButton /><Analytics /></>}>
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

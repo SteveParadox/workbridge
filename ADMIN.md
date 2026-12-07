@@ -21,3 +21,6 @@ The database uses RLS, with no anonymous or ordinary authenticated access. The s
 Submission quotas are 10 per client and 200 globally per hour. Requests without a trusted Vercel client IP share a single quota. Use additional platform-level rate limiting or a bot challenge for high-traffic deployments.
 
 Set a documented retention policy, publish a privacy notice, restrict access, review backup and recovery practices, and periodically purge old submissions and expired quota records via the Supabase SQL editor. No automated retention/deletion job is installed. Rotate credentials if exposed. Until the SQL schema and environment are configured, public submissions fail safely rather than claiming success.
+
+## Dashboard checks
+Verify login and logout, 320px mobile display, long unbroken email addresses and messages, empty results and backend failure states. Verify category/status filters, exact counts, 25-record pagination, stale-status conflicts across tabs, and preservation of filters after saving. Verify the public navigation/footer/WhatsApp/analytics are absent in the administration area. Use synthetic data for testing.

@@ -53,7 +53,8 @@ async function backend(path: string, options: RequestInit = {}, accessToken?: st
 
 async function authorizedToken(token: string) {
   const response = await backend("/auth/v1/user", {}, token, true);
-  if (!response.ok) return false;
+  if (response.status === 401 || response.status === 403) return false;
+  if (!response.ok) throw new Error("Authentication service unavailable");
   const user = await response.json();
   return user.id === config().admin;
 }
@@ -103,7 +104,7 @@ export async function saveSubmission(kind: Kind, details: Record<string, string>
   return "error";
 }
 
-export async function listSubmissions(kind: Kind | null, page: number) {
+export async function listSubmissions(kind: Kind | null, page: number, status: Status | null) {
   const query = new URLSearchParams({
     select: "id,kind,status,created_at,details,cv_name",
     order: "created_at.desc,id.desc",
@@ -111,16 +112,25 @@ export async function listSubmissions(kind: Kind | null, page: number) {
     offset: String(page * 25)
   });
   if (kind) query.set("kind", "eq." + kind);
-  const response = await backend("/rest/v1/workbridge_submissions?" + query);
+  if (status) query.set("status", "eq." + status);
+  const response = await backend("/rest/v1/workbridge_submissions?" + query, {
+    headers: { Prefer: "count=exact" }
+  });
+  const range = response.headers.get("content-range");
+  const totalText = range?.split("/").pop();
+  const total = totalText && /^\d+$/.test(totalText) ? Number(totalText) : null;
+  if (response.status === 416 && total !== null) return { records: [] as Submission[], total };
   if (!response.ok) throw new Error("Unable to load submissions");
-  return await response.json() as Submission[];
+  return { records: await response.json() as Submission[], total };
 }
 
-export async function updateStatus(id: string, status: Status) {
-  const response = await backend("/rest/v1/workbridge_submissions?id=eq." + id, {
+export async function updateStatus(id: string, status: Status, expected: Status) {
+  const query = new URLSearchParams({ id: "eq." + id, status: "eq." + expected, select: "id" });
+  const response = await backend("/rest/v1/workbridge_submissions?" + query, {
     method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status })
   });
-  return response.ok && (await response.json()).length === 1;
+  if (!response.ok) throw new Error("Unable to update submission");
+  return (await response.json()).length === 1;
 }
 
 export async function getCv(id: string) {
