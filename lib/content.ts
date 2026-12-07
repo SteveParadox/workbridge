@@ -28,8 +28,8 @@ export const company = {
   brandTop: "WORKBRIDGE",
   brandBottom: "CONSULTING AND STAFFING NG SOLUTIONS ENTERPRISE",
   location: "Port Harcourt, Nigeria",
-  phonePrimary: "0808 149 0346",
-  phoneSecondary: "0902 104 5545",
+  phonePrimary: "0902 104 5545",
+  phoneSecondary: "0808 149 0346",
   email: "precioussaintisreal@gmail.com",
   whatsapp: "2349021045545"
 };
