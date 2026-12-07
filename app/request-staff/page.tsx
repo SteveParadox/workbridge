@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { canonicalUrl } from "@/lib/seo";
 import { StaffRequestForm } from "@/components/StaffRequestForm";
 import { SectionHeading } from "@/components/SectionHeading";
 import { trustIndicators } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: canonicalUrl("/request-staff") },
   title: "Request Staff",
   description:
     "Request reliable, pre-screened staff from WorkBridge Consulting and Staffing NG Solutions Enterprise for your business in Nigeria."

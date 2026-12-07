@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { canonicalUrl } from "@/lib/seo";
 import { MessageCircle } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { SectionHeading } from "@/components/SectionHeading";
 import { company, contactItems, whatsappMessage } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: canonicalUrl("/contact") },
   title: "Contact Us",
   description:
     "Contact WorkBridge Consulting and Staffing NG Solutions Enterprise in Port Harcourt for staffing and workforce placement support."

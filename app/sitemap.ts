@@ -1,10 +1,6 @@
 import type { MetadataRoute } from "next";
-
-const routes = ["", "/about", "/services", "/request-staff", "/apply", "/contact"];
+import { canonicalUrl, publicRoutes } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return routes.map((route) => ({
-    url: `https://workbridgeconsultingng.com${route}`,
-    lastModified: new Date()
-  }));
+  return publicRoutes.map((route) => ({ url: canonicalUrl(route) }));
 }

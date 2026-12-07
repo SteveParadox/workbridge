@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { canonicalUrl } from "@/lib/seo";
 import Image from "next/image";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ButtonLink } from "@/components/ButtonLink";
 import { aboutImage, operationsImage } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: canonicalUrl("/about") },
   title: "About",
   description:
     "Learn about WorkBridge Consulting and Staffing NG Solutions Enterprise, a staffing and workforce placement company based in Port Harcourt, Nigeria."

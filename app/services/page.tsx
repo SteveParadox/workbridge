@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { canonicalUrl } from "@/lib/seo";
 import Image from "next/image";
 import { ButtonLink } from "@/components/ButtonLink";
 import { SectionHeading } from "@/components/SectionHeading";
@@ -6,6 +7,7 @@ import { ServiceCard } from "@/components/ServiceCard";
 import { operationsImage, services } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: canonicalUrl("/services") },
   title: "Services",
   description:
     "Explore staffing services from WorkBridge Consulting and Staffing NG Solutions Enterprise, including cleaners, drivers, kitchen staff, receptionists, teachers, office assistants, warehouse staff, and support workers."

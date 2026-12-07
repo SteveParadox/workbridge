@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteOrigin } from "@/lib/seo";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -13,7 +14,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://workbridgeconsultingng.com"),
+  metadataBase: new URL(siteOrigin),
   title: {
     default:
       "WorkBridge Consulting and Staffing NG Solutions Enterprise | Reliable Staffing & Workforce Solutions in Nigeria",
@@ -26,7 +27,6 @@ export const metadata: Metadata = {
       "WorkBridge Consulting and Staffing NG Solutions Enterprise | Reliable Staffing & Workforce Solutions in Nigeria",
     description:
       "Professional staffing and workforce placement for businesses in Nigeria.",
-    url: "https://workbridgeconsultingng.com",
     siteName: "WorkBridge Consulting and Staffing NG Solutions Enterprise",
     locale: "en_NG",
     type: "website"
@@ -42,6 +42,12 @@ export const metadata: Metadata = {
       { url: "/favicon_io/favicon.ico", rel: "shortcut icon" }
     ],
     apple: "/favicon_io/apple-touch-icon.png"
+  },
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
+      : undefined
   },
   manifest: "/favicon_io/site.webmanifest"
 };

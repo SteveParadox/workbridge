@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { canonicalUrl, businessJsonLd } from "@/lib/seo";
 import Image from "next/image";
 import { ArrowRight, CheckCircle2, MessageCircle, PhoneCall } from "lucide-react";
 import { ButtonLink } from "@/components/ButtonLink";
@@ -14,6 +16,10 @@ import {
   whatsappMessage
 } from "@/lib/content";
 
+export const metadata: Metadata = {
+  alternates: { canonical: canonicalUrl("/") }
+};
+
 export default function HomePage() {
   const whatsappUrl = `https://wa.me/${company.whatsapp}?text=${encodeURIComponent(
     whatsappMessage
@@ -21,6 +27,10 @@ export default function HomePage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: businessJsonLd() }}
+      />
       <section className="relative overflow-hidden bg-white">
         <div className="container-x grid gap-12 pb-16 pt-12 lg:min-h-[calc(100vh-var(--header-height))] lg:grid-cols-[0.96fr_1.04fr] lg:items-center lg:pb-20 lg:pt-16">
           <div>

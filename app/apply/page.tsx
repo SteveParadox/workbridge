@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { canonicalUrl } from "@/lib/seo";
 import { JobApplicationForm } from "@/components/JobApplicationForm";
 import { SectionHeading } from "@/components/SectionHeading";
 
 export const metadata: Metadata = {
+  alternates: { canonical: canonicalUrl("/apply") },
   title: "Apply for Jobs",
   description:
     "Apply through WorkBridge Consulting and Staffing NG Solutions Enterprise for future staffing opportunities in Nigeria."
