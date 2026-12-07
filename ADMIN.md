@@ -24,3 +24,7 @@ Set a documented retention policy, publish a privacy notice, restrict access, re
 
 ## Dashboard checks
 Verify login and logout, 320px mobile display, long unbroken email addresses and messages, empty results and backend failure states. Verify category/status filters, exact counts, 25-record pagination, stale-status conflicts across tabs, and preservation of filters after saving. Verify the public navigation/footer/WhatsApp/analytics are absent in the administration area. Use synthetic data for testing.
+
+## Job publishing
+After running workbridge.sql, run supabase/jobs.sql in the same Supabase project's SQL editor (including for an existing installation). No additional service or environment variables are required. Open /admin/jobs, create a draft or publish directly; title, location and description are required for publication. Preview is local and does not publish. Closing or saving a published vacancy as a draft removes it from public listings. Deadlines are inclusive in Africa/Lagos local time. The public page is /jobs; published jobs have stable individual URLs and job-specific applications record a vacancy reference. Test expiry, concurrent edits, closing while a candidate applies, and draft privacy. Existing general applications still work. Never publish confidential employer details or fictitious vacancies. No external job board syndication is provided.
+The sitemap includes up to 1,000 currently open vacancy URLs; larger installations should add sitemap pagination. A failed job query retains the static page URLs.

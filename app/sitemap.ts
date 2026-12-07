@@ -1,6 +1,17 @@
 import type { MetadataRoute } from "next";
-import { canonicalUrl, publicRoutes } from "@/lib/seo";
+import { canonicalUrl, publicRoutes, siteOrigin } from "@/lib/seo";
+import { listPublicJobIds } from "@/lib/jobs-store";
+import { jobPath } from "@/lib/job-types";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return publicRoutes.map((route) => ({ url: canonicalUrl(route) }));
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const pages = publicRoutes.map(route => ({ url: canonicalUrl(route) }));
+  try {
+    const ids = await listPublicJobIds();
+    return [...pages, ...ids.map(id => ({ url: new URL(jobPath(id), siteOrigin).href }))];
+  } catch {
+    // Retain the main sitemap if vacancy storage is not yet activated.
+    return pages;
+  }
 }

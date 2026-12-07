@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { uuidPattern } from "@/lib/job-types";
 import { clientBucket, configured, sameOrigin, saveSubmission, kinds, type Kind } from "@/lib/admin-store";
 
 export const runtime = "nodejs";
@@ -36,6 +37,11 @@ export async function POST(request: Request) {
         !/^\d{4}-\d{2}-\d{2}$/.test(details.startDate) || !Number.isFinite(Date.parse(details.startDate)))) {
       return fail("Enter a valid staff count and start date.", 400);
     }
+    const jobId = form.get("jobId");
+    if (jobId !== null) {
+      if (kind !== "application" || typeof jobId !== "string" || !uuidPattern.test(jobId)) return fail("Invalid vacancy reference.",400);
+      details.jobId = jobId;
+    }
     let cv: { name: string; mime: string; data: string } | null = null;
     if (kind === "application") {
       const file = form.get("cv");
@@ -51,6 +57,7 @@ export async function POST(request: Request) {
       cv = { name: file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120), mime, data: bytes.toString("base64") };
     }
     const result = await saveSubmission(kind, details, cv, clientBucket(request));
+    if (result === "job_unavailable") return fail("This vacancy is no longer accepting applications. Browse our current jobs.", 409);
     if (result === "limited") return fail("Too many requests. Please try again later.", 429);
     if (result !== "ok") return fail("We could not receive your submission. Please try again or contact us directly.", 503);
     return NextResponse.json({ received: true }, { status: 201 });

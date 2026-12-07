@@ -39,6 +39,7 @@ export const navItems = [
   { label: "About", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "How It Works", href: "/#how-it-works" },
+  { label: "Jobs", href: "/jobs" },
   { label: "Apply", href: "/apply" },
   { label: "Contact Us", href: "/contact" }
 ];

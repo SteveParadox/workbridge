@@ -54,7 +54,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <div className="hidden items-center gap-7 xl:flex">
+        <div className="hidden items-center gap-4 xl:flex">
           {navItems.map((item) => (
             <Link
               key={item.label}

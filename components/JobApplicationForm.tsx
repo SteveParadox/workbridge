@@ -59,8 +59,8 @@ const roleOptions = [
   "UX Designer"
 ];
 
-export function JobApplicationForm() {
-  const [values, setValues] = useState(initialValues);
+export function JobApplicationForm({ job }: { job?: { id: string; title: string } } = {}) {
+  const [values, setValues] = useState({ ...initialValues, position: job?.title || "" });
   const [cv, setCv] = useState<File | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof ApplicationForm | "cv", string>>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -99,7 +99,7 @@ export function JobApplicationForm() {
     setSubmitting(true);
     setSubmitError("");
     try {
-      await submitForm("application", values, cv);
+      await submitForm("application", job ? { ...values, position: job.title, jobId: job.id } : values, cv);
       setSubmitted(true);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Unable to send your details. Please contact us directly.");
@@ -133,7 +133,7 @@ export function JobApplicationForm() {
           error={errors.email}
           autoComplete="email"
         />
-        <SelectField
+        {job ? <div className="grid min-w-0 gap-2 text-sm font-semibold text-navy"><span>Position Applying For</span><p className="rounded-md border border-line bg-paper p-3 [overflow-wrap:anywhere]">{job.title}</p></div> : <SelectField
           label="Position Applying For"
           value={values.position}
           onChange={(event) => update("position", event.target.value)}
@@ -145,7 +145,7 @@ export function JobApplicationForm() {
               {role}
             </option>
           ))}
-        </SelectField>
+        </SelectField>}
       </div>
       <FileField
         label="Upload CV"

@@ -25,7 +25,7 @@ const statusStyles: Record<Status, string> = {
   closed: "bg-emerald-50 text-emerald-800 ring-emerald-200"
 };
 const fieldLabels: Record<string, string> = {
-  fullName: "Full name", email: "Email address", phone: "Phone number", position: "Position",
+  jobId: "Vacancy reference", fullName: "Full name", email: "Email address", phone: "Phone number", position: "Position",
   companyName: "Company", location: "Work location", role: "Role", count: "Number of staff",
   startDate: "Start date", requirements: "Requirements", inquiryType: "Inquiry type", message: "Message"
 };
@@ -216,6 +216,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
           <div className="rounded-xl bg-navy-deep p-4 text-white lg:sticky lg:top-6">
             <p className="mb-4 flex items-center gap-2 px-2 text-xs font-bold uppercase tracking-widest text-gold-light"><LayoutDashboard aria-hidden="true" className="h-4 w-4" /> Workspace</p>
             <nav aria-label="Submission categories" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-1">
+              <a href="/admin/jobs" className="focus-ring flex min-h-11 items-center gap-3 rounded-lg bg-white/10 px-3 py-2 text-sm font-bold text-gold-light hover:bg-white/20"><BriefcaseBusiness aria-hidden="true" className="h-5 w-5 shrink-0" />Manage job posts</a>
               {categories.map(({ value, label, icon: Icon }) => (
                 <a key={label} href={adminUrl(value, status)} aria-current={value === kind ? "page" : undefined}
                   className={"focus-ring flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition " + (value === kind ? "bg-gold-light text-navy-deep" : "text-white/80 hover:bg-white/10 hover:text-white")}>

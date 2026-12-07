@@ -26,6 +26,7 @@ export default function ApplyPage() {
       <section className="section-y bg-white">
         <div className="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <div>
+            <a href="/jobs" className="focus-ring mb-5 inline-block rounded-lg bg-navy px-5 py-3 text-sm font-bold text-white">Browse available jobs</a>
             <div className="rounded-md border border-line bg-paper p-6">
               <h2 className="text-xl font-black text-navy-deep">
                 What to prepare

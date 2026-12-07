@@ -1,7 +1,7 @@
 import { company } from "@/lib/content";
 
 export const siteOrigin = "https://workbridgeconsultingng.com";
-export const publicRoutes = ["/", "/about", "/services", "/request-staff", "/apply", "/contact"] as const;
+export const publicRoutes = ["/", "/about", "/services", "/request-staff", "/apply", "/contact", "/jobs"] as const;
 
 export function canonicalUrl(path: (typeof publicRoutes)[number]): string {
   return new URL(path, siteOrigin).href;

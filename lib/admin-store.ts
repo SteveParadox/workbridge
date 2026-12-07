@@ -35,7 +35,7 @@ export function sameOrigin(request: Request) {
     (process.env.NODE_ENV !== "production" && origin === new URL(request.url).origin);
 }
 
-async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false) {
+export async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false) {
   const { url, key, anon } = config();
   const apiKey = auth ? anon : key;
   return fetch(url + path, {
@@ -101,6 +101,7 @@ export async function saveSubmission(kind: Kind, details: Record<string, string>
   if (response.ok) return "ok";
   const error = await response.json().catch(() => ({}));
   if (error.message === "rate_limited") return "limited";
+  if (error.message === "job_unavailable") return "job_unavailable";
   return "error";
 }
 
