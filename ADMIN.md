@@ -1,0 +1,23 @@
+# WorkBridge administration
+
+The private dashboard is at /admin. It is not linked in the public navigation or sitemap and is marked noindex. It manages job applications (including CV downloads), employer staffing requests, and contact inquiries. No public signup or default credentials are provided.
+
+## Activate the backend
+
+1. Create a dedicated Supabase project. Run supabase/workbridge.sql in its SQL editor.
+2. In Supabase Authentication, disable public signups, create a confirmed administrator user with a unique strong password, and copy that user's UUID. Configure authentication rate limits and secure account recovery. Do not enable mandatory MFA without extending the login flow to support it.
+3. Set these **server-side** Vercel production environment variables:
+   - SUPABASE_URL (https://<project-ref>.supabase.co)
+   - SUPABASE_ANON_KEY (legacy anon JWT key)
+   - SUPABASE_SERVICE_ROLE_KEY (legacy service_role JWT key; never publish it)
+   - WORKBRIDGE_ADMIN_USER_ID (the single permitted administrator UUID)
+   - WORKBRIDGE_SITE_ORIGIN (https://workbridgeconsultingng.com, optional; defaults to this host)
+4. Redeploy. Visit /admin and sign in. Sessions expire after at most one hour. Preview domains cannot submit by default; use an isolated test database and set the exact preview origin if testing there.
+5. Test each public form with synthetic data; confirm it appears in the dashboard, status changes persist, CV downloads require authentication, and unauthorized requests receive 401/403. Test the unconfigured service path too. Run npm ci, npm run typecheck, and npm run build.
+
+## Data handling
+The database uses RLS, with no anonymous or ordinary authenticated access. The server alone uses service-role credentials; administrator authorization is verified with Supabase Auth on every protected request. CVs are stored as base64 in the database (2 MB maximum original size), never publicly exposed. They are downloaded as attachments, not rendered. File signatures are checked, but this is not malware scanning. Scan attachments before opening. For higher volume, migrate CVs to private object storage and implement malware scanning.
+
+Submission quotas are 10 per client and 200 globally per hour. Requests without a trusted Vercel client IP share a single quota. Use additional platform-level rate limiting or a bot challenge for high-traffic deployments.
+
+Set a documented retention policy, publish a privacy notice, restrict access, review backup and recovery practices, and periodically purge old submissions and expired quota records via the Supabase SQL editor. No automated retention/deletion job is installed. Rotate credentials if exposed. Until the SQL schema and environment are configured, public submissions fail safely rather than claiming success.

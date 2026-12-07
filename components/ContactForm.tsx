@@ -1,5 +1,7 @@
 "use client";
 
+import { submitForm } from "@/lib/submit-form";
+
 import { FormEvent, useState } from "react";
 import { Send } from "lucide-react";
 import { SelectField, TextAreaField, TextField } from "@/components/FormFields";
@@ -25,11 +27,13 @@ export function ContactForm() {
   const [errors, setErrors] = useState<Partial<Record<keyof ContactFormState, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   function update(name: keyof ContactFormState, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
     setSubmitted(false);
+    setSubmitError("");
   }
 
   function validate() {
@@ -47,16 +51,22 @@ export function ContactForm() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || submitted) return;
 
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    setSubmitting(false);
-    setSubmitted(true);
+    setSubmitError("");
+    try {
+      await submitForm("inquiry", values);
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Unable to send your details. Please contact us directly.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -104,25 +114,26 @@ export function ContactForm() {
       />
 
       <p className="text-sm leading-6 text-muted">
-        To send your inquiry, please contact us directly using the contact details on this page.
+        Your details will be shared with WorkBridge to respond to your inquiry.
       </p>
+      {submitError ? <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-800">{submitError}</p> : null}
 
       {submitted ? (
         <div
           role="status"
-          className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900"
+          className="rounded-md border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800"
         >
-          Your inquiry details are ready, but have not been sent. Please contact us directly by email, phone, or WhatsApp.
+          Your inquiry has been received. Thank you for contacting us.
         </div>
       ) : null}
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || submitted}
         className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy px-6 text-sm font-bold text-white shadow-soft transition hover:bg-navy-deep disabled:cursor-not-allowed disabled:opacity-70 md:w-fit"
       >
         <Send aria-hidden="true" className="h-4 w-4" />
-        {submitting ? "Checking details..." : "Check Inquiry Details"}
+        {submitting ? "Sending..." : submitted ? "Received" : "Send Inquiry"}
       </button>
     </form>
   );

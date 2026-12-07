@@ -1,5 +1,7 @@
 "use client";
 
+import { submitForm } from "@/lib/submit-form";
+
 import { FormEvent, useState } from "react";
 import { Send } from "lucide-react";
 import { FileField, SelectField, TextField } from "@/components/FormFields";
@@ -63,11 +65,13 @@ export function JobApplicationForm() {
   const [errors, setErrors] = useState<Partial<Record<keyof ApplicationForm | "cv", string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   function update(name: keyof ApplicationForm, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
     setSubmitted(false);
+    setSubmitError("");
   }
 
   function validate() {
@@ -80,21 +84,28 @@ export function JobApplicationForm() {
     }
     if (!values.position.trim()) nextErrors.position = "Select a position.";
     if (!cv) nextErrors.cv = "Upload your CV.";
+    else if (cv.size > 2 * 1024 * 1024) nextErrors.cv = "Your CV must be no larger than 2 MB.";
     return nextErrors;
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || submitted) return;
 
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    setSubmitting(false);
-    setSubmitted(true);
+    setSubmitError("");
+    try {
+      await submitForm("application", values, cv);
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Unable to send your details. Please contact us directly.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -143,31 +154,32 @@ export function JobApplicationForm() {
           setCv(file);
           setErrors((current) => ({ ...current, cv: undefined }));
           setSubmitted(false);
+          setSubmitError("");
         }}
         error={errors.cv}
       />
 
       <p className="text-sm leading-6 text-muted">
-        Only shortlisted candidates will be contacted when opportunities become
-        available. To submit your application and CV, please contact us directly by email or WhatsApp.
+        Your details and CV will be shared with WorkBridge for recruitment purposes. Only shortlisted candidates will be contacted.
       </p>
+      {submitError ? <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-800">{submitError}</p> : null}
 
       {submitted ? (
         <div
           role="status"
-          className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900"
+          className="rounded-md border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800"
         >
-          Your application details are ready, but have not been sent. Please contact us by email or WhatsApp to submit your CV.
+          Your application has been received. Thank you for applying.
         </div>
       ) : null}
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || submitted}
         className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy px-6 text-sm font-bold text-white shadow-soft transition hover:bg-navy-deep disabled:cursor-not-allowed disabled:opacity-70 md:w-fit"
       >
         <Send aria-hidden="true" className="h-4 w-4" />
-        {submitting ? "Checking details..." : "Check Application Details"}
+        {submitting ? "Sending..." : submitted ? "Received" : "Submit Application"}
       </button>
     </form>
   );

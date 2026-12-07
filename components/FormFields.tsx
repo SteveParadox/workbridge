@@ -98,7 +98,7 @@ export function FileField({
           {fileName || "Upload CV"}
         </span>
         <span className="text-sm font-medium text-muted">
-          Accepted formats: PDF, DOC, or DOCX.
+          Accepted formats: PDF, DOC, or DOCX. Maximum size: 2 MB.
         </span>
         <input
           type="file"

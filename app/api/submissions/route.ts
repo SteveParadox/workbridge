@@ -1,0 +1,60 @@
+import { NextResponse } from "next/server";
+import { clientBucket, configured, sameOrigin, saveSubmission, kinds, type Kind } from "@/lib/admin-store";
+
+export const runtime = "nodejs";
+const maxCv = 2 * 1024 * 1024;
+const fields: Record<Kind, Record<string, number>> = {
+  application: { fullName: 150, phone: 40, email: 254, position: 150 },
+  staff: { fullName: 150, companyName: 200, phone: 40, email: 254, location: 250, role: 150, count: 8, startDate: 10, requirements: 3000 },
+  inquiry: { fullName: 150, email: 254, phone: 40, inquiryType: 100, message: 3000 }
+};
+function fail(message: string, status: number) {
+  return NextResponse.json({ message }, { status });
+}
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return fail("Request not permitted.", 403);
+  if (!configured()) return fail("Online submissions are currently unavailable. Please contact us directly.", 503);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > maxCv + 65536) return fail("Please use a CV smaller than 2 MB.", 413);
+  try {
+    const form = await request.formData();
+    const kind = form.get("kind") as Kind;
+    if (!kinds.includes(kind)) return fail("Invalid submission type.", 400);
+    const details: Record<string, string> = {};
+    for (const [name, max] of Object.entries(fields[kind])) {
+      const entry = form.get(name);
+      const value = typeof entry === "string" ? entry.trim() : "";
+      if ((!value && name !== "requirements") || value.length > max) {
+        return fail("Please check the required fields and their lengths.", 400);
+      }
+      details[name] = value;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) ||
+        !/^[+()\d .-]{7,40}$/.test(details.phone)) return fail("Enter a valid email and phone number.", 400);
+    if (kind === "staff" && (!/^[1-9]\d{0,5}$/.test(details.count) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(details.startDate) || !Number.isFinite(Date.parse(details.startDate)))) {
+      return fail("Enter a valid staff count and start date.", 400);
+    }
+    let cv: { name: string; mime: string; data: string } | null = null;
+    if (kind === "application") {
+      const file = form.get("cv");
+      if (!(file instanceof File) || !file.size || file.size > maxCv) return fail("Upload a CV no larger than 2 MB.", 400);
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const signature = bytes.subarray(0, 8).toString("hex");
+      const mime = ext === "pdf" && bytes.subarray(0, 5).toString() === "%PDF-" ? "application/pdf"
+        : ext === "doc" && signature === "d0cf11e0a1b11ae1" ? "application/msword"
+        : ext === "docx" && signature.startsWith("504b0304") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        : null;
+      if (!mime) return fail("Upload a valid PDF, DOC or DOCX file.", 400);
+      cv = { name: file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120), mime, data: bytes.toString("base64") };
+    }
+    const result = await saveSubmission(kind, details, cv, clientBucket(request));
+    if (result === "limited") return fail("Too many requests. Please try again later.", 429);
+    if (result !== "ok") return fail("We could not receive your submission. Please try again or contact us directly.", 503);
+    return NextResponse.json({ received: true }, { status: 201 });
+  } catch {
+    return fail("We could not receive your submission. Please try again or contact us directly.", 503);
+  }
+}
