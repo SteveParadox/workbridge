@@ -24,9 +24,9 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 export const company = {
-  name: "WorkBridge Consulting NG",
+  name: "WorkBridge Consulting and Staffing NG Solutions Enterprise",
   brandTop: "WORKBRIDGE",
-  brandBottom: "CONSULTING NG",
+  brandBottom: "CONSULTING AND STAFFING NG SOLUTIONS ENTERPRISE",
   location: "Port Harcourt, Nigeria",
   phonePrimary: "0808 149 0346",
   phoneSecondary: "0902 104 5545",
@@ -228,7 +228,7 @@ export const operationsImage =
   "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1200&q=82";
 
 export const whatsappMessage = `Hello 👋
-Thank you for contacting WorkBridge Consulting NG.
+Thank you for contacting WorkBridge Consulting and Staffing NG Solutions Enterprise.
 
 We provide pre-screened and reliable staff for businesses.
 

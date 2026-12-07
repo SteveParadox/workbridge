@@ -6,7 +6,7 @@ import { trustIndicators } from "@/lib/content";
 export const metadata: Metadata = {
   title: "Request Staff",
   description:
-    "Request reliable, pre-screened staff from WorkBridge Consulting NG for your business in Nigeria."
+    "Request reliable, pre-screened staff from WorkBridge Consulting and Staffing NG Solutions Enterprise for your business in Nigeria."
 };
 
 export default function RequestStaffPage() {

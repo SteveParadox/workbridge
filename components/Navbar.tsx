@@ -32,29 +32,29 @@ export function Navbar() {
       }`}
     >
       <nav
-        className="container-x flex h-[var(--header-height)] items-center justify-between"
+        className="container-x flex h-[var(--header-height)] items-center justify-between gap-3"
         aria-label="Primary navigation"
       >
-        <Link href="/" className="focus-ring flex items-center gap-3 rounded-md">
+        <Link href="/" className="focus-ring flex min-w-0 items-center gap-2 rounded-md sm:gap-3">
           <Image
             src="/logo.jpg"
             alt={`${company.brandTop} logo`}
             width={48}
             height={48}
-            className="h-11 w-11 rounded-md object-cover"
+            className="h-11 w-11 shrink-0 rounded-md object-cover"
             priority
           />
-          <span className="leading-tight">
+          <span className="min-w-0 max-w-[240px] leading-tight">
             <span className="block text-sm font-black tracking-[0.12em] text-navy">
               {company.brandTop}
             </span>
-            <span className="block text-[11px] font-semibold tracking-[0.22em] text-muted">
+            <span className="block text-[10px] font-semibold tracking-wide text-muted">
               {company.brandBottom}
             </span>
           </span>
         </Link>
 
-        <div className="hidden items-center gap-7 lg:flex">
+        <div className="hidden items-center gap-7 xl:flex">
           {navItems.map((item) => (
             <Link
               key={item.label}
@@ -66,13 +66,13 @@ export function Navbar() {
           ))}
         </div>
 
-        <div className="hidden lg:block">
+        <div className="hidden xl:block">
           <ButtonLink href="/request-staff">Request Staff</ButtonLink>
         </div>
 
         <button
           type="button"
-          className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md border border-line text-navy lg:hidden"
+          className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-line text-navy xl:hidden"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
@@ -82,7 +82,7 @@ export function Navbar() {
       </nav>
 
       <div
-        className={`lg:hidden ${open ? "pointer-events-auto" : "pointer-events-none"}`}
+        className={`xl:hidden ${open ? "pointer-events-auto" : "pointer-events-none"}`}
       >
         <div
           className={`absolute left-0 right-0 top-[var(--header-height)] border-y border-line bg-white shadow-lift transition ${

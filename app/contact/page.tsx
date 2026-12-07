@@ -7,7 +7,7 @@ import { company, contactItems, whatsappMessage } from "@/lib/content";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Contact WorkBridge Consulting NG in Port Harcourt for staffing and workforce placement support."
+    "Contact WorkBridge Consulting and Staffing NG Solutions Enterprise in Port Harcourt for staffing and workforce placement support."
 };
 
 export default function ContactPage() {
@@ -22,7 +22,7 @@ export default function ContactPage() {
           <SectionHeading
             eyebrow="Contact"
             title="Let's Help You Find the Right Staff"
-            text="Reach WorkBridge Consulting NG by phone, email, WhatsApp, or the inquiry form below."
+            text="Reach WorkBridge Consulting and Staffing NG Solutions Enterprise by phone, email, WhatsApp, or the inquiry form below."
           />
         </div>
       </section>

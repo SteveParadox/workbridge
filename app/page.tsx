@@ -112,7 +112,7 @@ export default function HomePage() {
             <SectionHeading
               eyebrow="About WorkBridge"
               title="Staffing Solutions Built Around Your Business"
-              text="WorkBridge Consulting NG is a professional staffing and workforce support company that connects businesses with reliable and pre-screened employees for immediate and long-term placement."
+              text="WorkBridge Consulting and Staffing NG Solutions Enterprise is a professional staffing and workforce support company that connects businesses with reliable and pre-screened employees for immediate and long-term placement."
             />
             <div className="mt-6 grid gap-5 text-base leading-8 text-muted">
               <p>

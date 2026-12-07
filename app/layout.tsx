@@ -16,18 +16,18 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://workbridgeconsultingng.com"),
   title: {
     default:
-      "WorkBridge Consulting NG | Reliable Staffing & Workforce Solutions in Nigeria",
-    template: "%s | WorkBridge Consulting NG"
+      "WorkBridge Consulting and Staffing NG Solutions Enterprise | Reliable Staffing & Workforce Solutions in Nigeria",
+    template: "%s | WorkBridge Consulting and Staffing NG Solutions Enterprise"
   },
   description:
-    "WorkBridge Consulting NG connects businesses in Nigeria with reliable, pre-screened and job-ready staff across multiple roles and sectors.",
+    "WorkBridge Consulting and Staffing NG Solutions Enterprise connects businesses in Nigeria with reliable, pre-screened and job-ready staff across multiple roles and sectors.",
   openGraph: {
     title:
-      "WorkBridge Consulting NG | Reliable Staffing & Workforce Solutions in Nigeria",
+      "WorkBridge Consulting and Staffing NG Solutions Enterprise | Reliable Staffing & Workforce Solutions in Nigeria",
     description:
       "Professional staffing and workforce placement for businesses in Nigeria.",
     url: "https://workbridgeconsultingng.com",
-    siteName: "WorkBridge Consulting NG",
+    siteName: "WorkBridge Consulting and Staffing NG Solutions Enterprise",
     locale: "en_NG",
     type: "website"
   },

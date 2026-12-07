@@ -7,7 +7,7 @@ import { aboutImage, operationsImage } from "@/lib/content";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Learn about WorkBridge Consulting NG, a staffing and workforce placement company based in Port Harcourt, Nigeria."
+    "Learn about WorkBridge Consulting and Staffing NG Solutions Enterprise, a staffing and workforce placement company based in Port Harcourt, Nigeria."
 };
 
 export default function AboutPage() {
@@ -19,7 +19,7 @@ export default function AboutPage() {
             <SectionHeading
               eyebrow="About WorkBridge"
               title="Connecting Businesses With Reliable People"
-              text="WorkBridge Consulting NG is a staffing and workforce placement company based in Nigeria."
+              text="WorkBridge Consulting and Staffing NG Solutions Enterprise is a staffing and workforce placement company based in Nigeria."
             />
             <div className="mt-6 grid gap-5 text-base leading-8 text-muted">
               <p>

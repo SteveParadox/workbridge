@@ -8,7 +8,7 @@ import { operationsImage, services } from "@/lib/content";
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Explore staffing services from WorkBridge Consulting NG, including cleaners, drivers, kitchen staff, receptionists, teachers, office assistants, warehouse staff, and support workers."
+    "Explore staffing services from WorkBridge Consulting and Staffing NG Solutions Enterprise, including cleaners, drivers, kitchen staff, receptionists, teachers, office assistants, warehouse staff, and support workers."
 };
 
 export default function ServicesPage() {

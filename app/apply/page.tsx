@@ -5,7 +5,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 export const metadata: Metadata = {
   title: "Apply for Jobs",
   description:
-    "Apply through WorkBridge Consulting NG for future staffing opportunities in Nigeria."
+    "Apply through WorkBridge Consulting and Staffing NG Solutions Enterprise for future staffing opportunities in Nigeria."
 };
 
 export default function ApplyPage() {
@@ -16,7 +16,7 @@ export default function ApplyPage() {
           <SectionHeading
             eyebrow="For Job Seekers"
             title="Looking for Your Next Opportunity?"
-            text="Apply through WorkBridge Consulting NG. Candidate information can be routed to storage or an application API when a backend is connected."
+            text="Apply through WorkBridge Consulting and Staffing NG Solutions Enterprise. Candidate information can be routed to storage or an application API when a backend is connected."
           />
         </div>
       </section>

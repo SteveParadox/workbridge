@@ -1,6 +1,6 @@
 # WorkBridge Design Notes
 
-The visual direction is based on staffing and HR consulting patterns from related firms, adapted for WorkBridge Consulting NG rather than copied directly.
+The visual direction is based on staffing and HR consulting patterns from related firms, adapted for WorkBridge Consulting and Staffing NG Solutions Enterprise rather than copied directly.
 
 Reference takeaways:
 

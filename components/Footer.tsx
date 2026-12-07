@@ -18,13 +18,13 @@ export function Footer() {
               alt={`${company.brandTop} logo`}
               width={48}
               height={48}
-              className="h-11 w-11 rounded-md object-cover"
+              className="h-11 w-11 shrink-0 rounded-md object-cover"
             />
             <span className="leading-tight">
               <span className="block text-sm font-black tracking-[0.12em]">
                 {company.brandTop}
               </span>
-              <span className="block text-[11px] font-semibold tracking-[0.22em] text-white/65">
+              <span className="block text-[10px] font-semibold tracking-wide text-white/65">
                 {company.brandBottom}
               </span>
             </span>
@@ -72,7 +72,7 @@ export function Footer() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-x py-5 text-sm text-white/55">
-          © 2026 WorkBridge Consulting NG. All rights reserved.
+          © 2026 {company.name}. All rights reserved.
         </div>
       </div>
     </footer>
