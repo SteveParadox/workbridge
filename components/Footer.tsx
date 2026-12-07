@@ -58,7 +58,7 @@ export function Footer() {
           ))}
         </FooterColumn>
 
-        <FooterColumn title="Contact">
+        <FooterColumn title="Contact Us">
           {contactItems.map((item) => {
             const Icon = item.icon;
             return (

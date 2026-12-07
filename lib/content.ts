@@ -40,7 +40,7 @@ export const navItems = [
   { label: "Services", href: "/services" },
   { label: "How It Works", href: "/#how-it-works" },
   { label: "Apply", href: "/apply" },
-  { label: "Contact", href: "/contact" }
+  { label: "Contact Us", href: "/contact" }
 ];
 
 export const trustIndicators: Array<{ label: string; icon: LucideIcon }> = [
