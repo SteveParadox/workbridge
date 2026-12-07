@@ -13,6 +13,7 @@ export async function listJobs(page: number, publicOnly: boolean, state?: JobSta
     params.set("or", "(deadline.is.null,deadline.gte." + lagosToday() + ")");
   } else if (state) params.set("status","eq." + state);
   const response = await backend("/rest/v1/workbridge_jobs?" + params);
+  if (response.status === 416) return { jobs: [], hasNext: false };
   if (!response.ok) throw new Error("Unable to load vacancies");
   const rows = await response.json() as Job[];
   return { jobs: rows.slice(0,20), hasNext: rows.length > 20 };
@@ -30,15 +31,16 @@ export async function findJob(id: string, publicOnly: boolean) {
   return (await response.json() as Job[])[0] || null;
 }
 
-export async function saveJob(input: JobInput, status: JobState, id: string | null, version: number | null) {
-  const payload = { ...input, deadline: input.deadline || null, status };
-  const query = new URLSearchParams({ select: "id,version,status" });
-  if (id) { query.set("id","eq." + id); query.set("version","eq." + version); }
-  const response = await backend("/rest/v1/workbridge_jobs?" + query, {
-    method: id ? "PATCH" : "POST", headers: { Prefer: "return=representation" },
-    body: JSON.stringify(payload)
+export async function saveJob(input: JobInput, status: JobState, id: string | null, version: number | null, operation: string) {
+  const response = await backend("/rest/v1/rpc/workbridge_save_job", {
+    method: "POST", body: JSON.stringify({ p_id: id, p_version: version, p_operation: operation, p_input: input, p_status: status })
   });
-  if (!response.ok) throw new Error("Unable to save vacancy");
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    if (error.message === "job_conflict") return null;
+    if (error.message === "job_expired") throw new Error("job_expired");
+    throw new Error("Unable to save vacancy");
+  }
   const rows = await response.json() as Pick<Job,"id"|"version"|"status">[];
   return rows[0] || null;
 }

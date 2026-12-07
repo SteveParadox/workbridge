@@ -92,7 +92,7 @@ export function clientBucket(request: Request) {
 }
 
 export async function saveSubmission(kind: Kind, details: Record<string, string>, cv: {name: string; mime: string; data: string} | null, bucket: string) {
-  const response = await backend("/rest/v1/rpc/workbridge_submit", {
+  const response = await backend(details.jobId ? "/rest/v1/rpc/workbridge_submit_job" : "/rest/v1/rpc/workbridge_submit", {
     method: "POST", body: JSON.stringify({
       p_kind: kind, p_details: details, p_cv_name: cv?.name ?? null,
       p_cv_mime: cv?.mime ?? null, p_cv_data: cv?.data ?? null, p_bucket: bucket
@@ -102,17 +102,19 @@ export async function saveSubmission(kind: Kind, details: Record<string, string>
   const error = await response.json().catch(() => ({}));
   if (error.message === "rate_limited") return "limited";
   if (error.message === "job_unavailable") return "job_unavailable";
+  if (error.message === "job_changed") return "job_changed";
   return "error";
 }
 
-export async function listSubmissions(kind: Kind | null, page: number, status: Status | null) {
+export async function listSubmissions(kind: Kind | null, page: number, status: Status | null, jobId: string | null = null) {
   const query = new URLSearchParams({
     select: "id,kind,status,created_at,details,cv_name",
     order: "created_at.desc,id.desc",
     limit: "26",
     offset: String(page * 25)
   });
-  if (kind) query.set("kind", "eq." + kind);
+  if (jobId) { query.set("kind", "eq.application"); query.set("details->>jobId","eq." + jobId); }
+  else if (kind) query.set("kind", "eq." + kind);
   if (status) query.set("status", "eq." + status);
   const response = await backend("/rest/v1/workbridge_submissions?" + query, {
     headers: { Prefer: "count=exact" }

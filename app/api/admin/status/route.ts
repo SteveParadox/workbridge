@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { uuidPattern } from "@/lib/job-types";
 import { adminSession, sameOrigin, kinds, statuses, updateStatus, type Kind, type Status } from "@/lib/admin-store";
 
 export async function POST(request: Request) {
@@ -12,6 +13,8 @@ export async function POST(request: Request) {
     if (!(await adminSession())) return redirect("expired");
     if (Number(request.headers.get("content-length") || 0) > 8192) return redirect("error");
     const data = await request.formData();
+    const filterJob = data.get("filterJob");
+    if (typeof filterJob === "string" && uuidPattern.test(filterJob)) query.set("job",filterJob.toLowerCase());
     const kind = data.get("filterKind") as Kind;
     const filterStatus = data.get("filterStatus") as Status;
     const page = Number(data.get("page"));

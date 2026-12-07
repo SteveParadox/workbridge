@@ -24,7 +24,7 @@ export default async function JobPage({ params }: { params: { id: string } }) {
   return <section className="section-y bg-paper"><div className="container-x">
     <a href="/jobs" className="focus-ring inline-flex items-center gap-2 rounded-lg text-sm font-bold text-navy"><ArrowLeft size={16} aria-hidden="true"/>All vacancies</a>
     <div className="mt-6 min-w-0 rounded-2xl bg-navy-deep p-6 text-white sm:p-10">
-      <p className="text-sm font-bold text-gold-light">{vacancy.employer || "WorkBridge"}</p>
+      <p className="text-sm font-bold text-gold-light [overflow-wrap:anywhere]">{vacancy.employer || "WorkBridge"}</p>
       <h1 className="mt-3 text-3xl font-black sm:text-5xl [overflow-wrap:anywhere]">{vacancy.title}</h1>
       <div className="mt-5 flex flex-wrap gap-4 text-sm text-white/85"><span className="inline-flex items-center gap-2"><BriefcaseBusiness size={16} aria-hidden="true"/>{vacancy.employment_type}</span><span className="inline-flex min-w-0 items-center gap-2"><MapPin size={16} className="shrink-0" aria-hidden="true"/><span className="[overflow-wrap:anywhere]">{vacancy.location}</span></span></div>
       {vacancy.salary && <p className="mt-4 font-bold text-gold-light [overflow-wrap:anywhere]">{vacancy.salary}</p>}
@@ -38,7 +38,7 @@ export default async function JobPage({ params }: { params: { id: string } }) {
       </article>
       <div id="apply" className="min-w-0 scroll-mt-24 rounded-xl border border-line bg-white p-5 shadow-soft sm:p-8">
         <h2 className="mb-5 text-xl font-black text-navy">Apply for this vacancy</h2>
-        <JobApplicationForm job={{ id: vacancy.id, title: vacancy.title }} />
+        <JobApplicationForm key={vacancy.id + ":" + vacancy.version} job={{ id: vacancy.id, title: vacancy.title, version: vacancy.version }} />
       </div>
     </div>
   </div></section>;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { uuidPattern } from "@/lib/job-types";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleAlert, Download, Inbox, LayoutDashboard, LockKeyhole, Mail, ShieldCheck, Users } from "lucide-react";
 import { adminSession, configured, kinds, statuses, listSubmissions, type Kind, type Status, type Submission } from "@/lib/admin-store";
@@ -37,8 +38,9 @@ function first(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
 }
 
-function adminUrl(kind: Kind | null, status: Status | null, page = 0) {
+function adminUrl(kind: Kind | null, status: Status | null, page = 0, jobId: string | null = null) {
   const params = new URLSearchParams();
+  if (jobId) params.set("job",jobId);
   if (kind) params.set("kind", kind);
   if (status) params.set("status", status);
   if (page > 0) params.set("page", String(page));
@@ -119,7 +121,7 @@ function SignIn({ enabled, unavailable, expired, failed }: { enabled: boolean; u
   );
 }
 
-function SubmissionCard({ record, kind, status, page }: { record: Submission; kind: Kind | null; status: Status | null; page: number }) {
+function SubmissionCard({ record, kind, status, page, jobId }: { record: Submission; kind: Kind | null; status: Status | null; page: number; jobId: string | null }) {
   const details = record.details;
   const date = new Date(record.created_at);
   const dateLabel = Number.isFinite(date.getTime()) ? date.toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) + " WAT" : "Date unavailable";
@@ -159,6 +161,7 @@ function SubmissionCard({ record, kind, status, page }: { record: Submission; ki
         <form action="/api/admin/status" method="post" className="flex min-w-0 flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={record.id} />
           <input type="hidden" name="expectedStatus" value={record.status} />
+          <input type="hidden" name="filterJob" value={jobId || ""} />
           <input type="hidden" name="filterKind" value={kind || ""} />
           <input type="hidden" name="filterStatus" value={status || ""} />
           <input type="hidden" name="page" value={page} />
@@ -186,7 +189,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
     return <SignIn enabled={enabled} unavailable={unavailable} expired={result === "expired"} failed={first(searchParams.error) === "login"} />;
   }
   const selectedKind = first(searchParams.kind) as Kind;
-  const kind = kinds.includes(selectedKind) ? selectedKind : null;
+  const selectedJob = first(searchParams.job);
+  const jobId = selectedJob && uuidPattern.test(selectedJob) ? selectedJob.toLowerCase() : null;
+  const kind = jobId ? "application" : kinds.includes(selectedKind) ? selectedKind : null;
   const selectedStatus = first(searchParams.status) as Status;
   const status = statuses.includes(selectedStatus) ? selectedStatus : null;
   const n = Number(first(searchParams.page));
@@ -194,7 +199,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
   let records: Submission[] = [];
   let total: number | null = null;
   let failed = false;
-  try { ({ records, total } = await listSubmissions(kind, page, status)); } catch { failed = true; }
+  try { ({ records, total } = await listSubmissions(kind, page, status, jobId)); } catch { failed = true; }
   const hasNext = page < 10000 && (total !== null ? (page + 1) * 25 < total : records.length > 25);
   records = records.slice(0,25);
   const active = categories.find(item => item.value === kind)?.label || "All submissions";
@@ -233,25 +238,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
           <p className="mt-2 text-sm leading-6 text-muted">Review and manage incoming submissions.</p>
           <div className="mt-6 rounded-xl border border-line bg-white p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0"><p className="text-sm font-medium text-muted">Matching submissions</p><p className="mt-2 text-3xl font-black tabular-nums text-navy">{failed || total === null ? "—" : total.toLocaleString("en-NG")}</p><p className="mt-1 text-xs text-muted">{active}{status ? " · " + statusLabels[status] : ""}</p></div>
-              <a href={adminUrl(kind,status,page)} className={secondary + " focus-ring"}>Refresh</a>
+              <div className="min-w-0"><p className="text-sm font-medium text-muted">Matching submissions</p>{jobId && <p className="mt-2 text-xs text-muted">Filtered by vacancy · <a href="/admin/jobs" className="font-bold underline">All vacancies</a> · <a href={adminUrl("application",status)} className="font-bold underline">Clear vacancy filter</a></p>}<p className="mt-2 text-3xl font-black tabular-nums text-navy">{failed || total === null ? "—" : total.toLocaleString("en-NG")}</p><p className="mt-1 text-xs text-muted">{active}{status ? " · " + statusLabels[status] : ""}</p></div>
+              <a href={adminUrl(kind,status,page,jobId)} className={secondary + " focus-ring"}>Refresh</a>
             </div>
             <nav aria-label="Filter by status" className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
               {([null,...statuses] as (Status | null)[]).map(item => (
-                <a key={item || "all"} href={adminUrl(kind,item)} aria-current={status === item ? "page" : undefined} className={"focus-ring rounded-lg px-3 py-2 text-sm font-semibold transition " + (status === item ? "bg-navy text-white" : "bg-paper text-navy hover:bg-navy-soft")}>{item ? statusLabels[item] : "All statuses"}</a>
+                <a key={item || "all"} href={adminUrl(kind,item,0,jobId)} aria-current={status === item ? "page" : undefined} className={"focus-ring rounded-lg px-3 py-2 text-sm font-semibold transition " + (status === item ? "bg-navy text-white" : "bg-paper text-navy hover:bg-navy-soft")}>{item ? statusLabels[item] : "All statuses"}</a>
               ))}
             </nav>
           </div>
           <div className="mt-5 grid gap-3">
             {result === "saved" ? <Notice success>Status updated successfully.</Notice> : result === "conflict" ? <Notice>This record changed or was removed. Review the latest information before trying again.</Notice> : result === "error" || first(searchParams.error) === "update" ? <Notice>The change could not be saved. Please try again.</Notice> : null}
-            {failed ? <Notice>Submissions could not be loaded. <a href={adminUrl(kind,status,page)} className="font-bold underline">Try again</a>.</Notice> : null}
+            {failed ? <Notice>Submissions could not be loaded. <a href={adminUrl(kind,status,page,jobId)} className="font-bold underline">Try again</a>.</Notice> : null}
           </div>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-2">
             <h2 className="text-xl font-black text-navy">{active}</h2>
             {!failed ? <p className="text-xs text-muted">{showing}</p> : null}
           </div>
           {!failed && (records.length ? (
-            <div className="mt-4 grid gap-4">{records.map(record => <SubmissionCard key={record.id} record={record} kind={kind} status={status} page={page} />)}</div>
+            <div className="mt-4 grid gap-4">{records.map(record => <SubmissionCard key={record.id} record={record} kind={kind} status={status} page={page} jobId={jobId} />)}</div>
           ) : (
             <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center sm:p-12">
               <Inbox aria-hidden="true" className="mx-auto h-10 w-10 text-muted" />
@@ -262,9 +267,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
           ))}
           {!failed && (page > 0 || hasNext) ? (
             <nav aria-label="Submission pages" className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              {page > 0 ? <a href={adminUrl(kind,status,page-1)} className={secondary + " focus-ring inline-flex items-center gap-2"}><ArrowLeft aria-hidden="true" size={16} /> Previous</a> : <span />}
+              {page > 0 ? <a href={adminUrl(kind,status,page-1,jobId)} className={secondary + " focus-ring inline-flex items-center gap-2"}><ArrowLeft aria-hidden="true" size={16} /> Previous</a> : <span />}
               <span className="text-sm text-muted">Page {page + 1}</span>
-              {hasNext ? <a href={adminUrl(kind,status,page+1)} className={secondary + " focus-ring inline-flex items-center gap-2"}>Next <ArrowRight aria-hidden="true" size={16} /></a> : <span />}
+              {hasNext ? <a href={adminUrl(kind,status,page+1,jobId)} className={secondary + " focus-ring inline-flex items-center gap-2"}>Next <ArrowRight aria-hidden="true" size={16} /></a> : <span />}
             </nav>
           ) : null}
         </section>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBounded, BodyTooLarge } from "@/lib/request-body";
 import { uuidPattern } from "@/lib/job-types";
 import { clientBucket, configured, sameOrigin, saveSubmission, kinds, type Kind } from "@/lib/admin-store";
 
@@ -19,7 +20,12 @@ export async function POST(request: Request) {
   const length = Number(request.headers.get("content-length") || 0);
   if (length > maxCv + 65536) return fail("Please use a CV smaller than 2 MB.", 413);
   try {
-    const form = await request.formData();
+    const contentType = request.headers.get("content-type") || "";
+    if (!contentType.startsWith("multipart/form-data;")) return fail("Invalid form submission.",415);
+    const bytes = await readBounded(request,maxCv + 65536);
+    let form: FormData;
+    try { form = await new Response(bytes,{ headers: { "Content-Type": contentType } }).formData(); }
+    catch { return fail("Invalid form submission.",400); }
     const kind = form.get("kind") as Kind;
     if (!kinds.includes(kind)) return fail("Invalid submission type.", 400);
     const details: Record<string, string> = {};
@@ -40,12 +46,17 @@ export async function POST(request: Request) {
     const jobId = form.get("jobId");
     if (jobId !== null) {
       if (kind !== "application" || typeof jobId !== "string" || !uuidPattern.test(jobId)) return fail("Invalid vacancy reference.",400);
-      details.jobId = jobId;
+      const revision = form.get("jobVersion");
+      if (typeof revision !== "string" || !/^[1-9]\d{0,9}$/.test(revision) || Number(revision) > 2147483647) return fail("Reload the vacancy before applying.",400);
+      details.jobId = jobId.toLowerCase();
+      details.jobVersion = revision;
+    } else if (form.has("jobVersion")) {
+      return fail("Invalid vacancy reference.",400);
     }
     let cv: { name: string; mime: string; data: string } | null = null;
     if (kind === "application") {
       const file = form.get("cv");
-      if (!(file instanceof File) || !file.size || file.size > maxCv) return fail("Upload a CV no larger than 2 MB.", 400);
+      if (!file || typeof file === "string" || !file.size || file.size > maxCv) return fail("Upload a CV no larger than 2 MB.", 400);
       const ext = file.name.split(".").pop()?.toLowerCase();
       const bytes = Buffer.from(await file.arrayBuffer());
       const signature = bytes.subarray(0, 8).toString("hex");
@@ -57,11 +68,13 @@ export async function POST(request: Request) {
       cv = { name: file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120), mime, data: bytes.toString("base64") };
     }
     const result = await saveSubmission(kind, details, cv, clientBucket(request));
+    if (result === "job_changed") return fail("This vacancy has been updated. Reload the job page and review the latest details before applying.",409);
     if (result === "job_unavailable") return fail("This vacancy is no longer accepting applications. Browse our current jobs.", 409);
     if (result === "limited") return fail("Too many requests. Please try again later.", 429);
     if (result !== "ok") return fail("We could not receive your submission. Please try again or contact us directly.", 503);
     return NextResponse.json({ received: true }, { status: 201 });
-  } catch {
+  } catch (error) {
+    if (error instanceof BodyTooLarge) return fail("Your submission is too large. Use a CV smaller than 2 MB.",413);
     return fail("We could not receive your submission. Please try again or contact us directly.", 503);
   }
 }

@@ -2,7 +2,7 @@
 
 import { submitForm } from "@/lib/submit-form";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { FileField, SelectField, TextField } from "@/components/FormFields";
 import { services } from "@/lib/content";
@@ -59,11 +59,12 @@ const roleOptions = [
   "UX Designer"
 ];
 
-export function JobApplicationForm({ job }: { job?: { id: string; title: string } } = {}) {
+export function JobApplicationForm({ job }: { job?: { id: string; title: string; version: number } } = {}) {
   const [values, setValues] = useState({ ...initialValues, position: job?.title || "" });
   const [cv, setCv] = useState<File | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof ApplicationForm | "cv", string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const locked = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
@@ -90,27 +91,30 @@ export function JobApplicationForm({ job }: { job?: { id: string; title: string 
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || submitted) return;
+    if (locked.current || submitted) return;
 
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    locked.current = true;
     setSubmitting(true);
     setSubmitError("");
     try {
-      await submitForm("application", job ? { ...values, position: job.title, jobId: job.id } : values, cv);
+      await submitForm("application", job ? { ...values, position: job.title, jobId: job.id, jobVersion: String(job.version) } : values, cv);
       setSubmitted(true);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Unable to send your details. Please contact us directly.");
     } finally {
+      locked.current = false;
       setSubmitting(false);
     }
   }
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5" noValidate>
-      <div className="grid gap-5 md:grid-cols-2">
+      <fieldset disabled={submitting || submitted} className="grid min-w-0 gap-5">
+      <div className="grid min-w-0 gap-5 md:grid-cols-2">
         <TextField
           label="Full Name"
           value={values.fullName}
@@ -159,6 +163,7 @@ export function JobApplicationForm({ job }: { job?: { id: string; title: string 
         error={errors.cv}
       />
 
+      </fieldset>
       <p className="text-sm leading-6 text-muted">
         Your details and CV will be shared with WorkBridge for recruitment purposes. Only shortlisted candidates will be contacted.
       </p>
