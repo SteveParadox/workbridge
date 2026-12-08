@@ -29,3 +29,16 @@ test("development allows exact loopback origin, not arbitrary request hosts", ()
   assert.equal(check("http://localhost:3000",undefined,true,"http://localhost:3000/api/admin/session"),false);
   assert.equal(check("https://evil.test",undefined,false,"https://evil.test/api/admin/session"),false);
 });
+
+import nextConfig from "../next.config.mjs";
+test("admin response referrer policy preserves native same-origin form POST Origin", async () => {
+  const routes = await nextConfig.headers();
+  for (const source of ["/admin/:path*", "/api/admin/:path*"]) {
+    const route = routes.find(rule => rule.source === source);
+    assert.ok(route);
+    assert.equal(route.headers.find(h => h.key.toLowerCase() === "referrer-policy")?.value, "same-origin");
+    assert.equal(route.headers.find(h => h.key.toLowerCase() === "x-frame-options")?.value, "DENY");
+  }
+  assert.equal(check("null"), false);
+  assert.equal(check(www), true);
+});

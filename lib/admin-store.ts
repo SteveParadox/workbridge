@@ -24,7 +24,10 @@ export function configured() {
 }
 
 export function sameOrigin(request: Request) {
-  return permitsOrigin(request.headers.get("origin"), request.url, process.env.WORKBRIDGE_SITE_ORIGIN, siteOrigin, process.env.NODE_ENV === "production");
+  const origin = request.headers.get("origin");
+  const allowed = permitsOrigin(origin, request.url, process.env.WORKBRIDGE_SITE_ORIGIN, siteOrigin, process.env.NODE_ENV === "production");
+  if (!allowed) console.warn("WorkBridge rejected request origin", { reason: origin === null ? "missing" : origin === "null" ? "opaque" : "not-allowed" });
+  return allowed;
 }
 
 export async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false) {

@@ -38,3 +38,6 @@ Use the Publishable and secret API keys tab in Supabase Settings > API Keys. New
 
 ## Origin validation and HTTP 403
 Both https://workbridgeconsultingng.com and https://www.workbridgeconsultingng.com are allowed when either official production origin is configured. Other production hosts and preview origins are not automatically allowed. Set the exact origin for isolated previews; local development permits exact loopback origins. Do not disable origin validation. Sign in through /admin, not by navigating directly to the POST-only session endpoint. Cookies remain host-only; use one host consistently and configure a single canonical redirect at the hosting layer if desired. Run npm run test:origins before deploying.
+
+### Native form POSTs
+Admin responses must use Referrer-Policy: same-origin rather than no-referrer. Browsers can serialize Origin as null on native form POSTs under no-referrer, causing the CSRF check to reject legitimate login, status and logout submissions. Keep rejecting absent, opaque and unapproved Origin values. The server logs only a rejection category, not credentials or request contents. After deployment, load a fresh /admin page before retrying login. Check the browser Network panel for the POST request Origin and status, and Vercel logs for origin-rejection diagnostics.
