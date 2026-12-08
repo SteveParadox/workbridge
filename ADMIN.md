@@ -4,7 +4,7 @@ The private dashboard is at /admin. It is not linked in the public navigation or
 
 ## Activate the backend
 
-1. Create a dedicated Supabase project. Run supabase/workbridge.sql in its SQL editor.
+1. Create a dedicated Supabase project. Run supabase/workbridge.sql and supabase/admin-login.sql in its SQL editor.
 2. In Supabase Authentication, disable public signups, create a confirmed administrator user with a unique strong password, and copy that user's UUID. Configure authentication rate limits and secure account recovery. Do not enable mandatory MFA without extending the login flow to support it.
 3. Set these **server-side** Vercel production environment variables:
    - SUPABASE_URL (https://<project-ref>.supabase.co)
@@ -41,3 +41,12 @@ Both https://workbridgeconsultingng.com and https://www.workbridgeconsultingng.c
 
 ### Native form POSTs
 Admin responses must use Referrer-Policy: same-origin rather than no-referrer. Browsers can serialize Origin as null on native form POSTs under no-referrer, causing the CSRF check to reject legitimate login, status and logout submissions. Keep rejecting absent, opaque and unapproved Origin values. The server logs only a rejection category, not credentials or request contents. After deployment, load a fresh /admin page before retrying login. Check the browser Network panel for the POST request Origin and status, and Vercel logs for origin-rejection diagnostics.
+
+## Administrator login protection upgrade (required before deploying)
+Run supabase/admin-login.sql in the existing Supabase SQL editor BEFORE merging/deploying this branch. It adds a separate private table and RPCs; no credentials or new environment variables are needed. Existing sessions and public submissions are unaffected. A missing migration or unavailable limiter fails closed for new logins.
+
+- A client gets at most 10 admitted attempts per 10-minute window (including successful ones); all clients share a 60-attempt / 10-minute ceiling. Five unsuccessful/pending attempts within a 15-minute window activate a 15-minute client lockout. Blocked attempts do not prolong the lock or consume the global quota. The fifth admitted attempt can still succeed and clear its reservation. A verified admin success clears the failure streak only if it is the most recent reservation; it never resets all-attempt limits. Pending, malformed, timeout and infrastructure-error attempts conservatively consume capacity. Atomic reservations prevent concurrent attempts from bypassing the thresholds. Native form responses redirect with a generic notice and Retry-After on refusal.
+- Client buckets use a domain-separated HMAC of Vercel's platform-provided IP (IPv6 /64), not the email or raw IP. Missing/invalid/non-Vercel IPs share one conservative bucket. A new secret key changes the client buckets; the global cap remains. Old client records are opportunistically pruned after 24 hours. Shared networks share limits, and a distributed attack can exhaust the global cap. This is not an account-wide lockout, so knowing the administrator email alone cannot lock the account. Existing sessions continue working.
+- These controls protect the WorkBridge login route, not direct requests to Supabase Auth. Keep Supabase Auth's own rate limits and disabled public signups; use a strong unique admin password. For stronger protection add MFA in a later change. Do not reduce provider limits or disable them. See https://supabase.com/docs/guides/auth/rate-limits.
+- Test with npm run test:login and run supabase/admin-login-regression.sql ONLY on a disposable test database (it temporarily truncates limiter state inside a rolled-back transaction). Test parallel submissions, expiry, provider failure and successful sign-in with the production configuration using a separate test project. Never use real credentials in fixtures.
+- Emergency recovery: a trusted operator can remove the affected limiter row through the Supabase SQL editor after confirming the cause. Do not expose an unauthenticated unlock endpoint. Roll back application code first if needed; leaving the additive table in place is safe.

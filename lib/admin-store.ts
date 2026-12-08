@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createHmac } from "node:crypto";
 import { siteOrigin } from "@/lib/seo";
 import { permitsOrigin } from "./site-origin.mjs";
+import { loginBucket, parseReservation } from "./login-guard.mjs";
 import { resolveCredentials, backendRequest, isUserToken } from "./supabase-credentials.mjs";
 
 export const sessionCookie = "wb_admin_session";
@@ -128,4 +129,18 @@ export async function getCv(id: string) {
   if (!response.ok) throw new Error("Unable to load attachment");
   const rows = await response.json();
   return rows[0] as { cv_name: string | null; cv_mime: string | null; cv_data: string | null } | undefined;
+}
+
+export async function reserveAdminLogin(request: Request) {
+  const bucket = loginBucket(request.headers, process.env, config().key);
+  const response = await backend("/rest/v1/rpc/workbridge_login_reserve", { method:"POST", body:JSON.stringify({p_bucket:bucket}) });
+  if (!response.ok) throw new Error("Login protection unavailable");
+  const reservation = parseReservation(await response.json());
+  return reservation.allowed ? {...reservation,bucket} : reservation;
+}
+
+export async function finishAdminLogin(bucket: string, attempt: string) {
+  const response = await backend("/rest/v1/rpc/workbridge_login_success", {method:"POST",body:JSON.stringify({p_bucket:bucket,p_attempt:attempt})});
+  if (!response.ok || typeof (await response.json()) !== "boolean") throw new Error("Login protection unavailable");
+  // False means a newer reservation already exists; do not clear its counters.
 }
