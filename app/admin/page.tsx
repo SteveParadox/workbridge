@@ -69,7 +69,7 @@ function Notice({ children, success = false }: { children: React.ReactNode; succ
   );
 }
 
-function SignIn({ enabled, unavailable, expired, failed, limited, loginUnavailable }: { enabled: boolean; unavailable: boolean; expired: boolean; failed: boolean; limited: boolean; loginUnavailable: boolean }) {
+function SignIn({ enabled, unavailable, expired, failed, limited, providerLimited, loginUnavailable }: { enabled: boolean; unavailable: boolean; expired: boolean; failed: boolean; limited: boolean; providerLimited: boolean; loginUnavailable: boolean }) {
   return (
     <section className="min-h-screen bg-paper p-4 sm:p-8">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
@@ -100,7 +100,7 @@ function SignIn({ enabled, unavailable, expired, failed, limited, loginUnavailab
           </div>
           {!enabled || unavailable ? <Notice>Administration is temporarily unavailable. Please try again later.</Notice> : (
             <form action="/api/admin/session" method="post" className="grid gap-5">
-              {limited ? <Notice>Too many sign-in attempts. Please wait up to 15 minutes before trying again.</Notice> : loginUnavailable ? <Notice>Sign-in is temporarily unavailable. Please try again later.</Notice> : expired ? <Notice>Your session has expired. Sign in again to continue.</Notice> : failed ? <Notice>Unable to sign in. Check your credentials and try again.</Notice> : null}
+              {limited ? <Notice>Too many sign-in attempts. Please wait up to 15 minutes before trying again.</Notice> : providerLimited ? <Notice>The authentication service is limiting requests. Please wait before trying again.</Notice> : loginUnavailable ? <Notice>Sign-in is temporarily unavailable. Please try again later.</Notice> : expired ? <Notice>Your session has expired. Sign in again to continue.</Notice> : failed ? <Notice>Unable to sign in. Check your credentials and try again.</Notice> : null}
               <div className="grid gap-2">
                 <label htmlFor="admin-email" className="text-sm font-semibold text-navy">Email address</label>
                 <input id="admin-email" type="email" name="email" required autoComplete="username" maxLength={254} className="focus-ring min-h-12 w-full rounded-lg border border-line px-4 text-ink" />
@@ -186,7 +186,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
   try { authorized = enabled && await adminSession(); } catch { unavailable = true; }
   const result = first(searchParams.result);
   if (!authorized) {
-    return <SignIn enabled={enabled} unavailable={unavailable} expired={result === "expired"} failed={first(searchParams.error) === "login"} limited={first(searchParams.error) === "limited"} loginUnavailable={first(searchParams.error) === "unavailable"} />;
+    return <SignIn enabled={enabled} unavailable={unavailable} expired={result === "expired"} failed={first(searchParams.error) === "login"} limited={first(searchParams.error) === "limited"} providerLimited={first(searchParams.error) === "provider-limited"} loginUnavailable={first(searchParams.error) === "unavailable"} />;
   }
   const selectedKind = first(searchParams.kind) as Kind;
   const selectedJob = first(searchParams.job);

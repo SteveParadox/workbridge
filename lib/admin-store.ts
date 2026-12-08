@@ -36,9 +36,12 @@ export async function backend(path: string, options: RequestInit = {}, accessTok
   return fetch(request.url, request.options);
 }
 
+export class LoginProviderLimited extends Error {}
+
 async function authorizedToken(token: string) {
   if (!isUserToken(token)) return false;
   const response = await backend("/auth/v1/user", {}, token, true);
+  if (response.status === 429) throw new LoginProviderLimited();
   if (response.status === 401 || response.status === 403) return false;
   if (!response.ok) throw new Error("Authentication service unavailable");
   const user = await response.json();
@@ -55,7 +58,9 @@ export async function signIn(email: string, password: string) {
   const response = await backend("/auth/v1/token?grant_type=password", {
     method: "POST", body: JSON.stringify({ email, password })
   }, undefined, true);
-  if (!response.ok) return null;
+  if (response.status === 429) throw new LoginProviderLimited();
+  if ([400,401,403,422].includes(response.status)) return null;
+  if (!response.ok) throw new Error("Authentication service unavailable");
   const data = await response.json();
   if (!isUserToken(data?.access_token) || typeof data.user?.id !== "string" || data.user.id.toLowerCase() !== config().admin ||
       !(await authorizedToken(data.access_token))) return null;
