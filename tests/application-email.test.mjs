@@ -45,9 +45,10 @@ test("provider rejection and timeout are safe non-throwing failures", async () =
   assert.deepEqual(await sendApplicationNotification(input,async()=>Response.json({})),{status:"failed",reason:"provider-response-invalid"});
 });
 test("stable idempotency key for the same persisted application", async () => {
-  const keys=[];
-  const mock = async (_,options)=>{keys.push(options.headers["Idempotency-Key"]);return Response.json({id:"ok"});};
+  const keys=[], bodies=[];
+  const mock = async (_,options)=>{keys.push(options.headers["Idempotency-Key"]);bodies.push(options.body);return Response.json({id:"ok"});};
   await sendApplicationNotification(input,mock);
   await sendApplicationNotification({...input,submissionId:input.submissionId.toUpperCase()},mock);
   assert.equal(keys[0],keys[1]);
+  assert.equal(bodies[0],bodies[1]);
 });
