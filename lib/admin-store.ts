@@ -31,9 +31,9 @@ export function sameOrigin(request: Request) {
   return allowed;
 }
 
-export async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false) {
+export async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false, timeoutMs?: number) {
   const request = backendRequest(config(), path, options, accessToken, auth);
-  return fetch(request.url, request.options);
+  return fetch(request.url, timeoutMs === undefined ? request.options : { ...request.options, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 export class LoginProviderLimited extends Error {}
