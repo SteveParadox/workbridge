@@ -1,12 +1,12 @@
 # Search indexing checklist
 
-Production canonical host: https://workbridgeconsultingng.com (apex, HTTPS).
-Ensure the www host and any public duplicate deployment host redirect to the canonical host or are otherwise not competing indexable copies. Confirm the custom domain resolves and all six sitemap URLs return HTTP 200 without a noindex header.
+Production canonical host: https://www.workbridgeconsultingng.com (www, HTTPS).
+Vercel permanently redirects the apex host to www. Keep sitemap URLs, canonical tags and structured data on www. Ensure public duplicate deployment hosts do not compete in search. Confirm all seven main sitemap URLs and open vacancy URLs return HTTP 200 without a noindex header.
 
 ## Google Search Console
-1. Add the domain property and verify ownership using the DNS TXT record supplied by Google. Alternatively use a URL-prefix property and set GOOGLE_SITE_VERIFICATION to the HTML meta-tag token in the production environment.
+1. Add the domain property workbridgeconsultingng.com and verify ownership using the DNS TXT record supplied by Google at the authoritative DNS provider. Alternatively use a URL-prefix property and set GOOGLE_SITE_VERIFICATION to the HTML meta-tag token in the production environment.
 2. Redeploy if a verification environment variable was added. Do not commit real verification tokens.
-3. Submit https://workbridgeconsultingng.com/sitemap.xml.
+3. Submit https://www.workbridgeconsultingng.com/sitemap.xml.
 4. Inspect the homepage and other sitemap URLs, test live URLs, and request indexing as appropriate.
 5. Review Page indexing and Google-selected canonical in URL Inspection. A sitemap or indexing request is not a guarantee of indexing.
 

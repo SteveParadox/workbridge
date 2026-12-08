@@ -1,6 +1,7 @@
 import { company } from "@/lib/content";
 
-export const siteOrigin = "https://workbridgeconsultingng.com";
+// Match the permanent apex-to-www redirect configured in Vercel.
+export const siteOrigin = "https://www.workbridgeconsultingng.com";
 export const publicRoutes = ["/", "/about", "/services", "/request-staff", "/apply", "/contact", "/jobs"] as const;
 
 export function canonicalUrl(path: (typeof publicRoutes)[number]): string {
