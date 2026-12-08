@@ -35,7 +35,7 @@ export function PasswordInput() {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
-      <input id="admin-password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required maxLength={256} className="focus-ring min-h-12 w-full rounded-lg border border-line px-4 pr-14 text-ink" />
+      <input id="admin-password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} required maxLength={256} className="focus-ring min-h-12 w-full rounded-lg border border-line px-4 pr-14 text-ink" />
       <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} className="focus-ring absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-lg text-muted">
         {visible ? <EyeOff aria-hidden="true" size={19} /> : <Eye aria-hidden="true" size={19} />}
       </button>
