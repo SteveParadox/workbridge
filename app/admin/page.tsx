@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleAlert, Download, Inbox, LayoutDashboard, LockKeyhole, Mail, ShieldCheck, Users } from "lucide-react";
 import { adminSession, configured, kinds, statuses, listSubmissions, type Kind, type Status, type Submission } from "@/lib/admin-store";
 import { PasswordInput, PrivatePageGuard, SubmitButton } from "@/components/admin/AdminControls";
+import { listEmailStatuses, type EmailStatus } from "@/lib/application-email-store";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -126,7 +127,7 @@ function SignIn({ enabled, unavailable, expired, failed, limited, providerLimite
   );
 }
 
-function SubmissionCard({ record, kind, status, page, jobId }: { record: Submission; kind: Kind | null; status: Status | null; page: number; jobId: string | null }) {
+function SubmissionCard({ record, kind, status, page, jobId, emailStatus }: { record: Submission; kind: Kind | null; status: Status | null; page: number; jobId: string | null; emailStatus?: EmailStatus }) {
   const details = record.details;
   const date = new Date(record.created_at);
   const dateLabel = Number.isFinite(date.getTime()) ? date.toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) + " WAT" : "Date unavailable";
@@ -142,6 +143,7 @@ function SubmissionCard({ record, kind, status, page, jobId }: { record: Submiss
         <span className={"shrink-0 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset " + statusStyles[record.status]}>{statusLabels[record.status]}</span>
       </div>
       <p className="mt-3 text-xs text-muted">{dateLabel}</p>
+      {record.kind === "application" && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted"><span>Email notification: {emailStatus ? ({pending:"Pending",sending:"Sending / awaiting recovery",retry:"Retry available after cooldown",accepted:"Accepted by email provider",review:"Manual review required"}[emailStatus.state]) : "Not tracked"}</span>{emailStatus && ["pending","sending","retry"].includes(emailStatus.state) && <form action="/api/admin/application-email" method="post"><input type="hidden" name="id" value={record.id}/><SubmitButton label="Retry email" pendingLabel="Checking…" className={secondary}/></form>}</div>}
       <dl className="mt-4 grid min-w-0 gap-3 rounded-lg bg-paper p-3 sm:grid-cols-2">
         {["email", "phone"].map(key => details[key] ? (
           <div key={key} className="min-w-0"><dt className="text-xs font-semibold text-muted">{fieldLabels[key]}</dt><dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">{details[key]}</dd></div>
@@ -212,6 +214,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
   try { ({ records, total } = await listSubmissions(kind, page, status, jobId)); } catch { failed = true; }
   const hasNext = page < 10000 && (total !== null ? (page + 1) * 25 < total : records.length > 25);
   records = records.slice(0,25);
+  let emailStatuses = new Map<string,EmailStatus>();
+  let emailTrackingUnavailable = false;
+  try { emailStatuses = await listEmailStatuses(records.filter(record=>record.kind==="application").map(record=>record.id)); } catch { emailTrackingUnavailable = true; }
   const active = categories.find(item => item.value === kind)?.label || "All submissions";
   const showing = records.length ? "Showing " + (page * 25 + 1) + "–" + (page * 25 + records.length) + (total !== null ? " of " + total.toLocaleString("en-NG") : "") : "No results on this page";
   return (
@@ -259,6 +264,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
           </div>
           <div className="mt-5 grid gap-3">
             {result === "saved" ? <Notice success>Status updated successfully.</Notice> : result === "conflict" ? <Notice>This record changed or was removed. Review the latest information before trying again.</Notice> : result === "error" || first(searchParams.error) === "update" ? <Notice>The change could not be saved. Please try again.</Notice> : null}
+            {result === "email-accepted" ? <Notice success>Email accepted by the provider. Inbox delivery is not guaranteed.</Notice> : result === "email-pending" ? <Notice>Email remains pending. Check provider configuration or retry after the cooldown.</Notice> : result === "email-busy" ? <Notice>Email is already being processed or waiting for its cooldown.</Notice> : result === "email-review" ? <Notice>Email needs manual review. Check the provider before sending again.</Notice> : result === "email-error" || result === "email-missing" ? <Notice>Email notification could not be processed.</Notice> : null}
+            {emailTrackingUnavailable && <Notice>Email tracking is unavailable. Applications remain accessible.</Notice>}
             {failed ? <Notice>Submissions could not be loaded. <a href={adminUrl(kind,status,page,jobId)} className="font-bold underline">Try again</a>.</Notice> : null}
           </div>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-2">
@@ -266,7 +273,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
             {!failed ? <p className="text-xs text-muted">{showing}</p> : null}
           </div>
           {!failed && (records.length ? (
-            <div className="mt-4 grid gap-4">{records.map(record => <SubmissionCard key={record.id} record={record} kind={kind} status={status} page={page} jobId={jobId} />)}</div>
+            <div className="mt-4 grid gap-4">{records.map(record => <SubmissionCard key={record.id} record={record} kind={kind} status={status} page={page} jobId={jobId} emailStatus={emailStatuses.get(record.id)} />)}</div>
           ) : (
             <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center sm:p-12">
               <Inbox aria-hidden="true" className="mx-auto h-10 w-10 text-muted" />

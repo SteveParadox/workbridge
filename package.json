@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:credentials": "node --test tests/supabase-credentials.test.mjs",
     "test:origins": "node --test tests/site-origin.test.mjs",
-    "test:login": "node --test tests/login-guard.test.mjs tests/login-auth.test.mjs"
+    "test:login": "node --test tests/login-guard.test.mjs tests/login-auth.test.mjs",
+    "test:email": "node --test tests/application-email.test.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
