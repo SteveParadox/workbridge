@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createHmac } from "node:crypto";
 import { siteOrigin } from "@/lib/seo";
+import { permitsOrigin } from "./site-origin.mjs";
 import { resolveCredentials, backendRequest, isUserToken } from "./supabase-credentials.mjs";
 
 export const sessionCookie = "wb_admin_session";
@@ -23,10 +24,7 @@ export function configured() {
 }
 
 export function sameOrigin(request: Request) {
-  const expected = process.env.WORKBRIDGE_SITE_ORIGIN || siteOrigin;
-  const origin = request.headers.get("origin");
-  return origin === expected ||
-    (process.env.NODE_ENV !== "production" && origin === new URL(request.url).origin);
+  return permitsOrigin(request.headers.get("origin"), request.url, process.env.WORKBRIDGE_SITE_ORIGIN, siteOrigin, process.env.NODE_ENV === "production");
 }
 
 export async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false) {
