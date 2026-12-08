@@ -27,15 +27,15 @@ export async function processApplicationEmail(id: string | null): Promise<"accep
   if (!notificationConfigured(apiKey,from,to)) return "pending";
   const adminUrl=new URL("/admin?kind=application",siteOrigin).href;
   // Stop retries if sender, recipient or template changes after the first attempt.
-  const configHash=createHash("sha256").update(JSON.stringify(["application-v1",from!.trim(),to,adminUrl])).digest("hex");
+  const configHash=createHash("sha256").update(JSON.stringify(["application-v1",apiKey!.trim(),from!.trim(),to,adminUrl])).digest("hex");
   try {
     const response=await backend("/rest/v1/rpc/workbridge_claim_application_email", {method:"POST",body:JSON.stringify({p_id:id,p_config_hash:configHash})}, undefined,false,3000);
     if (!response.ok) throw new Error("claim unavailable");
     const claim=await response.json();
     if (["accepted","busy","review","missing"].includes(claim?.state)) return claim.state;
-    if (claim?.state!=="claimed" || typeof claim.token!=="string" || !uuidPattern.test(claim.token) || !claim.details || typeof claim.details!=="object") throw new Error("invalid claim");
+    if (claim?.state!=="claimed" || typeof claim.token!=="string" || !uuidPattern.test(claim.token) || !Number.isInteger(claim.attempts) || claim.attempts<1 || claim.attempts>5 || !claim.details || typeof claim.details!=="object" || Array.isArray(claim.details)) throw new Error("invalid claim");
     const result=await sendApplicationNotification({apiKey,from,to,submissionId:id,details:claim.details,adminUrl});
-    const state=result.status==="accepted" ? "accepted" : result.status==="failed" && result.retryable ? "retry" : "review";
+    const state=result.status==="accepted" ? "accepted" : result.status==="failed" && result.retryable && claim.attempts < 5 ? "retry" : "review";
     const finish=await backend("/rest/v1/rpc/workbridge_finish_application_email", {method:"POST",body:JSON.stringify({
       p_id:id,p_token:claim.token,p_state:state,p_reason:result.status==="accepted"?null:result.reason,
       p_provider_id:result.status==="accepted"?result.providerId:null,p_delay:result.status==="failed"?result.retryAfter:60
