@@ -91,7 +91,12 @@ export async function saveSubmission(kind: Kind, details: Record<string, string>
       p_cv_mime: cv?.mime ?? null, p_cv_data: cv?.data ?? null, p_bucket: bucket
     })
   });
-  if (response.ok) return "ok";
+  if (response.ok) {
+    // The RPC returns the persisted submission UUID. Never turn a committed
+    // submission into a public failure merely because its response is unreadable.
+    const id: unknown = await response.json().catch(() => null);
+    return { status: "ok", id: typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id.toLowerCase() : null } as const;
+  }
   const error = await response.json().catch(() => ({}));
   if (error.message === "rate_limited") return "limited";
   if (error.message === "job_unavailable") return "job_unavailable";
