@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createHmac } from "node:crypto";
 import { siteOrigin } from "@/lib/seo";
+import { resolveCredentials, backendRequest, isUserToken } from "./supabase-credentials.mjs";
 
 export const sessionCookie = "wb_admin_session";
 export const kinds = ["application", "staff", "inquiry"] as const;
@@ -14,28 +15,7 @@ export type Submission = {
 };
 
 function config() {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-  const admin = process.env.WORKBRIDGE_ADMIN_USER_ID?.trim();
-  const publishable = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
-  const secret = process.env.SUPABASE_SECRET_KEY?.trim();
-  if (!url || !admin || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) ||
-      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(admin)) {
-    throw new Error("Service unavailable");
-  }
-  // Modern credentials take precedence. Never silently fall back from a
-  // partially configured or incorrectly typed modern key pair.
-  if (publishable || secret) {
-    if (!publishable?.startsWith("sb_publishable_") || !secret?.startsWith("sb_secret_") ||
-        publishable.length <= "sb_publishable_".length || secret.length <= "sb_secret_".length ||
-        /\s/.test(publishable) || /\s/.test(secret)) throw new Error("Service unavailable");
-    return { url, key: secret, anon: publishable, admin: admin.toLowerCase(), legacy: false };
-  }
-  // Transitional support for deployments already using both legacy JWT keys.
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const anon = process.env.SUPABASE_ANON_KEY?.trim();
-  const jwt = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-  if (!key || !anon || key === anon || !jwt.test(key) || !jwt.test(anon)) throw new Error("Service unavailable");
-  return { url, key, anon, admin: admin.toLowerCase(), legacy: true };
+  return resolveCredentials(process.env);
 }
 
 export function configured() {
@@ -50,34 +30,17 @@ export function sameOrigin(request: Request) {
 }
 
 export async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false) {
-  const { url, key, anon, legacy } = config();
-  if (!path.startsWith(auth ? "/auth/v1/" : "/rest/v1/") || (accessToken && !auth)) {
-    throw new Error("Invalid backend request");
-  }
-  const apiKey = auth ? anon : key;
-  const headers = new Headers(options.headers);
-  headers.set("apikey", apiKey);
-  headers.set("Content-Type", "application/json");
-  headers.delete("Authorization");
-  // Only a real user access token belongs in the bearer header with modern
-  // API keys. The gateway derives the database role from the apikey header.
-  if (accessToken) headers.set("Authorization", "Bearer " + accessToken);
-  else if (legacy) headers.set("Authorization", "Bearer " + apiKey);
-  return fetch(url + path, {
-    ...options,
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-    headers
-  });
+  const request = backendRequest(config(), path, options, accessToken, auth);
+  return fetch(request.url, request.options);
 }
 
 async function authorizedToken(token: string) {
+  if (!isUserToken(token)) return false;
   const response = await backend("/auth/v1/user", {}, token, true);
   if (response.status === 401 || response.status === 403) return false;
   if (!response.ok) throw new Error("Authentication service unavailable");
   const user = await response.json();
-  return user.id === config().admin;
+  return typeof user?.id === "string" && user.id.toLowerCase() === config().admin;
 }
 
 export async function adminSession() {
@@ -92,14 +55,16 @@ export async function signIn(email: string, password: string) {
   }, undefined, true);
   if (!response.ok) return null;
   const data = await response.json();
-  if (!data.access_token || data.user?.id !== config().admin ||
+  if (!isUserToken(data?.access_token) || typeof data.user?.id !== "string" || data.user.id.toLowerCase() !== config().admin ||
       !(await authorizedToken(data.access_token))) return null;
-  return { token: String(data.access_token), maxAge: Math.max(1, Math.min(3600, Number(data.expires_in) || 3600)) };
+  const seconds = Number(data.expires_in);
+  if (!Number.isFinite(seconds) || seconds < 1) return null;
+  return { token: data.access_token, maxAge: Math.min(3600, Math.floor(seconds)) };
 }
 
 export async function signOut() {
   const token = cookies().get(sessionCookie)?.value;
-  if (token && configured()) {
+  if (isUserToken(token) && configured()) {
     await backend("/auth/v1/logout?scope=local", { method: "POST" }, token, true);
   }
 }
