@@ -14,14 +14,28 @@ export type Submission = {
 };
 
 function config() {
-  const url = process.env.SUPABASE_URL?.replace(/\/+$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const anon = process.env.SUPABASE_ANON_KEY;
-  const admin = process.env.WORKBRIDGE_ADMIN_USER_ID;
-  if (!url || !key || !anon || !admin || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+  const admin = process.env.WORKBRIDGE_ADMIN_USER_ID?.trim();
+  const publishable = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  const secret = process.env.SUPABASE_SECRET_KEY?.trim();
+  if (!url || !admin || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(admin)) {
     throw new Error("Service unavailable");
   }
-  return { url, key, anon, admin };
+  // Modern credentials take precedence. Never silently fall back from a
+  // partially configured or incorrectly typed modern key pair.
+  if (publishable || secret) {
+    if (!publishable?.startsWith("sb_publishable_") || !secret?.startsWith("sb_secret_") ||
+        publishable.length <= "sb_publishable_".length || secret.length <= "sb_secret_".length ||
+        /\s/.test(publishable) || /\s/.test(secret)) throw new Error("Service unavailable");
+    return { url, key: secret, anon: publishable, admin: admin.toLowerCase(), legacy: false };
+  }
+  // Transitional support for deployments already using both legacy JWT keys.
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const anon = process.env.SUPABASE_ANON_KEY?.trim();
+  const jwt = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+  if (!key || !anon || key === anon || !jwt.test(key) || !jwt.test(anon)) throw new Error("Service unavailable");
+  return { url, key, anon, admin: admin.toLowerCase(), legacy: true };
 }
 
 export function configured() {
@@ -36,18 +50,25 @@ export function sameOrigin(request: Request) {
 }
 
 export async function backend(path: string, options: RequestInit = {}, accessToken?: string, auth = false) {
-  const { url, key, anon } = config();
+  const { url, key, anon, legacy } = config();
+  if (!path.startsWith(auth ? "/auth/v1/" : "/rest/v1/") || (accessToken && !auth)) {
+    throw new Error("Invalid backend request");
+  }
   const apiKey = auth ? anon : key;
+  const headers = new Headers(options.headers);
+  headers.set("apikey", apiKey);
+  headers.set("Content-Type", "application/json");
+  headers.delete("Authorization");
+  // Only a real user access token belongs in the bearer header with modern
+  // API keys. The gateway derives the database role from the apikey header.
+  if (accessToken) headers.set("Authorization", "Bearer " + accessToken);
+  else if (legacy) headers.set("Authorization", "Bearer " + apiKey);
   return fetch(url + path, {
     ...options,
     cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout(15000),
-    headers: {
-      apikey: apiKey,
-      Authorization: "Bearer " + (accessToken || apiKey),
-      "Content-Type": "application/json",
-      ...options.headers
-    }
+    headers
   });
 }
 
