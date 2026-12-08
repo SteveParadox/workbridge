@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createHmac } from "node:crypto";
 import { siteOrigin } from "@/lib/seo";
 import { permitsOrigin } from "./site-origin.mjs";
+import { loginBucket, parseReservation } from "./login-guard.mjs";
 import { resolveCredentials, backendRequest, isUserToken } from "./supabase-credentials.mjs";
 
 export const sessionCookie = "wb_admin_session";
@@ -35,9 +36,12 @@ export async function backend(path: string, options: RequestInit = {}, accessTok
   return fetch(request.url, request.options);
 }
 
+export class LoginProviderLimited extends Error {}
+
 async function authorizedToken(token: string) {
   if (!isUserToken(token)) return false;
   const response = await backend("/auth/v1/user", {}, token, true);
+  if (response.status === 429) throw new LoginProviderLimited();
   if (response.status === 401 || response.status === 403) return false;
   if (!response.ok) throw new Error("Authentication service unavailable");
   const user = await response.json();
@@ -54,7 +58,9 @@ export async function signIn(email: string, password: string) {
   const response = await backend("/auth/v1/token?grant_type=password", {
     method: "POST", body: JSON.stringify({ email, password })
   }, undefined, true);
-  if (!response.ok) return null;
+  if (response.status === 429) throw new LoginProviderLimited();
+  if ([400,401,403,422].includes(response.status)) return null;
+  if (!response.ok) throw new Error("Authentication service unavailable");
   const data = await response.json();
   if (!isUserToken(data?.access_token) || typeof data.user?.id !== "string" || data.user.id.toLowerCase() !== config().admin ||
       !(await authorizedToken(data.access_token))) return null;
@@ -128,4 +134,18 @@ export async function getCv(id: string) {
   if (!response.ok) throw new Error("Unable to load attachment");
   const rows = await response.json();
   return rows[0] as { cv_name: string | null; cv_mime: string | null; cv_data: string | null } | undefined;
+}
+
+export async function reserveAdminLogin(request: Request) {
+  const bucket = loginBucket(request.headers, process.env, config().key);
+  const response = await backend("/rest/v1/rpc/workbridge_login_reserve", { method:"POST", body:JSON.stringify({p_bucket:bucket}) });
+  if (!response.ok) throw new Error("Login protection unavailable");
+  const reservation = parseReservation(await response.json());
+  return reservation.allowed ? {...reservation,bucket} : reservation;
+}
+
+export async function finishAdminLogin(bucket: string, attempt: string) {
+  const response = await backend("/rest/v1/rpc/workbridge_login_success", {method:"POST",body:JSON.stringify({p_bucket:bucket,p_attempt:attempt})});
+  if (!response.ok || typeof (await response.json()) !== "boolean") throw new Error("Login protection unavailable");
+  // False means a newer reservation already exists; do not clear its counters.
 }
