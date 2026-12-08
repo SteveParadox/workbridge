@@ -56,7 +56,7 @@ begin
   update public.workbridge_application_email set state='sending',attempts=r.attempts+1,
     first_attempt_at=coalesce(r.first_attempt_at,t),config_hash=p_config_hash,claim_token=v_token,
     lease_until=t+interval '60 seconds',updated_at=t where submission_id=p_id;
-  return jsonb_build_object('state','claimed','token',v_token,'details',v_details);
+  return jsonb_build_object('state','claimed','token',v_token,'attempts',r.attempts+1,'details',v_details);
 end;
 $$;
 
