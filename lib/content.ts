@@ -30,7 +30,7 @@ export const company = {
   location: "Port Harcourt, Nigeria",
   phonePrimary: "0902 104 5545",
   phoneSecondary: "0808 149 0346",
-  email: "precioussaintisreal@gmail.com",
+  email: "workbridgeconsultingng@gmail.com",
   whatsapp: "2349021045545"
 };
 
