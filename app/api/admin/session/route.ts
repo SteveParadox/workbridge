@@ -6,8 +6,11 @@ import { parseLoginForm } from "@/lib/login-guard.mjs";
 
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return new NextResponse(null, { status: 403 });
   const reference = randomUUID();
+  if (!sameOrigin(request)) {
+    console.warn("WorkBridge admin login rejected", { reference, reason: "origin-rejected" });
+    return new NextResponse("Sign-in request not permitted. Open the administrator page directly and try again. Support reference: " + reference, { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   // Only fixed diagnostic categories and a random correlation ID are logged.
   // Never log credentials, email, IP, headers, tokens or raw provider responses.
   const failure = (error: string, reason: string, retryAfter?: number) => {
@@ -31,13 +34,14 @@ export async function POST(request: Request) {
     const reservation = await reserveAdminLogin(request);
     if (!reservation.allowed) return failure("limited", "workbridge-rate-limit", reservation.retryAfter);
     stage = "provider-authentication";
-    let rejection = "authentication-rejected";
-    const session = await signIn(credentials.email, credentials.password, reason => { rejection = reason; });
-    if (!session) return failure("login", rejection);
+    const session = await signIn(credentials.email, credentials.password);
+    if (session.kind !== "authenticated") {
+      return failure(session.kind === "limited" ? "provider-limited" : session.kind === "unavailable" ? "unavailable" : "login", session.reason);
+    }
     stage = "limiter-finish";
     await finishAdminLogin(reservation.bucket, reservation.attempt);
     stage = "session-cookie";
-    const response = new NextResponse(null, { status: 303, headers: { Location: "/admin", "Cache-Control": "no-store" } });
+    const response = new NextResponse(null, { status: 303, headers: { Location: "/admin?" + new URLSearchParams({ result: "signed-in", ref: reference }).toString(), "Cache-Control": "no-store" } });
     response.cookies.set(sessionCookie, session.token, {
       httpOnly: true, secure: process.env.NODE_ENV === "production",
       sameSite: "strict", path: "/", maxAge: session.maxAge
