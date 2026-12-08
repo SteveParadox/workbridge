@@ -26,3 +26,13 @@ test("malformed, ambiguous and oversized form bodies are rejected before reserva
   for (const x of ["", "email=a%40b.com", "email=a%40b.com&password=x&password=y", "email=a%40b.com&password=%FF", "email=a%40b.com&password=%ZZ", "email=a%40b.com&password=x&extra=y", "email=no-address&password=x", "email=a%40b.com&password=%00", "email=a%40b.com&password="+"x".repeat(257)]) assert.equal(parseLoginForm(x),null);
   assert.deepEqual(parseLoginForm("email=+admin%40example.com+&password=+a%2Bb%25+"),{email:"admin@example.com",password:" a+b% "});
 });
+
+
+test("mobile email capitalization and whitespace normalize without changing password bytes", () => {
+  const password = " AbC+%🔒é! ";
+  const body = new URLSearchParams({email: "\u00a0ADMIN@Example.COM ", password}).toString();
+  assert.deepEqual(parseLoginForm(body), {email: "admin@example.com", password});
+  assert.deepEqual(parseLoginForm(new URLSearchParams({email: "Admin@Example.COM", password: "MiXeD Case"}).toString()), {email: "admin@example.com", password: "MiXeD Case"});
+  assert.equal(parseLoginForm("email=Admin%40example.com&password=x&email=other%40example.com"), null);
+  assert.equal(parseLoginForm("email=Admin%40example.com&password=%00"), null);
+});
