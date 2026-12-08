@@ -54,18 +54,20 @@ export async function adminSession() {
   return authorizedToken(token);
 }
 
-export async function signIn(email: string, password: string) {
+export async function signIn(email: string, password: string, onRejected: (reason: string) => void = () => {}) {
+  const reject = (reason: string) => { onRejected(reason); return null; };
   const response = await backend("/auth/v1/token?grant_type=password", {
     method: "POST", body: JSON.stringify({ email, password })
   }, undefined, true);
   if (response.status === 429) throw new LoginProviderLimited();
-  if ([400,401,403,422].includes(response.status)) return null;
+  if ([400,401,403,422].includes(response.status)) return reject(`provider-rejected-${response.status}`);
   if (!response.ok) throw new Error("Authentication service unavailable");
   const data = await response.json();
-  if (!isUserToken(data?.access_token) || typeof data.user?.id !== "string" || data.user.id.toLowerCase() !== config().admin ||
-      !(await authorizedToken(data.access_token))) return null;
+  if (!isUserToken(data?.access_token)) return reject("provider-token-invalid");
+  if (typeof data.user?.id !== "string" || data.user.id.toLowerCase() !== config().admin) return reject("administrator-mismatch");
+  if (!(await authorizedToken(data.access_token))) return reject("session-verification-rejected");
   const seconds = Number(data.expires_in);
-  if (!Number.isFinite(seconds) || seconds < 1) return null;
+  if (!Number.isFinite(seconds) || seconds < 1) return reject("session-expiry-invalid");
   return { token: data.access_token, maxAge: Math.min(3600, Math.floor(seconds)) };
 }
 
