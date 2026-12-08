@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { readBounded, BodyTooLarge } from "@/lib/request-body";
 import { uuidPattern } from "@/lib/job-types";
+import { company } from "@/lib/content";
+import { siteOrigin } from "@/lib/seo";
+import { sendApplicationNotification } from "@/lib/application-email.mjs";
 import { clientBucket, configured, sameOrigin, saveSubmission, kinds, type Kind } from "@/lib/admin-store";
 
 export const runtime = "nodejs";
@@ -71,7 +74,28 @@ export async function POST(request: Request) {
     if (result === "job_changed") return fail("This vacancy has been updated. Reload the job page and review the latest details before applying.",409);
     if (result === "job_unavailable") return fail("This vacancy is no longer accepting applications. Browse our current jobs.", 409);
     if (result === "limited") return fail("Too many requests. Please try again later.", 429);
-    if (result !== "ok") return fail("We could not receive your submission. Please try again or contact us directly.", 503);
+    if (typeof result !== "object" || result.status !== "ok") return fail("We could not receive your submission. Please try again or contact us directly.", 503);
+    // The application is already committed. An email error must not cause the
+    // applicant to retry a successful submission or create a duplicate record.
+    if (kind === "application") {
+      try {
+        const notification = await sendApplicationNotification({
+          apiKey: process.env.RESEND_API_KEY,
+          from: process.env.WORKBRIDGE_EMAIL_FROM,
+          to: company.email,
+          submissionId: result.id,
+          details,
+          adminUrl: new URL("/admin?kind=application", siteOrigin).href
+        });
+        if (notification.status !== "accepted") {
+          console.warn("WorkBridge application email not accepted", { submissionId: result.id, reason: notification.reason });
+        } else {
+          console.info("WorkBridge application email accepted", { submissionId: result.id });
+        }
+      } catch {
+        console.warn("WorkBridge application email not accepted", { submissionId: result.id, reason: "unexpected-notification-failure" });
+      }
+    }
     return NextResponse.json({ received: true }, { status: 201 });
   } catch (error) {
     if (error instanceof BodyTooLarge) return fail("Your submission is too large. Use a CV smaller than 2 MB.",413);
