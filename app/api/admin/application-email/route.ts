@@ -13,7 +13,10 @@ export async function POST(request: Request) {
     if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/x-www-form-urlencoded") return redirect("email-error");
     const data=new URLSearchParams(new TextDecoder("utf-8",{fatal:true}).decode(await readBounded(request,1024)));
     const id=data.get("id");
-    if ([...data].length!==1 || !id || !uuidPattern.test(id)) return redirect("email-error");
+    // Count every entry, including duplicate keys, without iterable spread (ES5 target).
+    let entries = 0;
+    data.forEach(() => { entries += 1; });
+    if (entries !== 1 || !id || !uuidPattern.test(id)) return redirect("email-error");
     const state=await processApplicationEmail(id.toLowerCase());
     return redirect("email-"+state);
   } catch { return redirect("email-error"); }
