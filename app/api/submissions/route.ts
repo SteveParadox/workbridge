@@ -5,6 +5,7 @@ import { processApplicationEmail } from "@/lib/application-email-store";
 import { clientBucket, configured, sameOrigin, saveSubmission, kinds, type Kind } from "@/lib/admin-store";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 const maxCv = 2 * 1024 * 1024;
 const fields: Record<Kind, Record<string, number>> = {
   application: { fullName: 150, phone: 40, email: 254, position: 150 },
