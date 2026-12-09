@@ -118,9 +118,10 @@ export function StaffRequestForm() {
       await submitForm("staff", values);
       setSubmitted(true);
     } catch (error) {
+      locked.current = false;
       setSubmitError(error instanceof Error ? error.message : "Unable to send your details. Please contact us directly.");
     } finally {
-      locked.current = false;
+      // Keep the synchronous guard locked after success, even before React renders.
       setSubmitting(false);
     }
   }
