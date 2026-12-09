@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Eye, Save, Send, XCircle } from "lucide-react";
+import { JobRequirements } from "@/components/JobRequirements";
 import { jobTypes, lagosToday, type Job, type JobInput, type JobState } from "@/lib/job-types";
 
 const blank: JobInput = { title: "", employer: "", location: "", employment_type: "Full-time", salary: "", description: "", requirements: "", deadline: "" };
@@ -77,7 +78,8 @@ export function JobEditor({ job }: { job: Job | null }) {
           <span className="text-right text-xs font-normal text-muted">{values.description.length}/8000</span>
         </label>
         <label className="grid gap-2 text-sm font-semibold text-navy">Requirements (optional)
-          <textarea rows={5} className={fieldClass + " resize-y"} maxLength={5000} value={values.requirements} onChange={e => set("requirements",e.target.value)} placeholder="List qualifications, experience and skills. Use a new line for each requirement." />
+          <textarea rows={5} className={fieldClass + " resize-y"} maxLength={5000} value={values.requirements} onChange={e => set("requirements",e.target.value)} placeholder="Enter one qualification, skill or requirement per line." />
+          <span className="text-xs font-normal text-muted">Each non-empty line appears as a bullet point on the public job page.</span>
         </label>
       </fieldset>
       {error && <div role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-900">{error}{recovery && <a href={"/admin/jobs?edit="+recovery} className="mt-2 block font-bold underline">Open the saved version</a>}</div>}
@@ -95,7 +97,7 @@ export function JobEditor({ job }: { job: Job | null }) {
       <p className="mt-2 text-sm text-muted [overflow-wrap:anywhere]">{[values.employer || "WorkBridge", values.location, values.employment_type, values.salary].filter(Boolean).join(" · ")}</p>
       {values.deadline && <p className="mt-2 text-sm text-muted">Deadline: {values.deadline}</p>}
       <h3 className="mt-6 font-bold text-navy">About the role</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">{values.description || "Description will appear here."}</p>
-      {values.requirements && <><h3 className="mt-6 font-bold text-navy">Requirements</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">{values.requirements}</p></>}
+      <JobRequirements text={values.requirements} preview />
     </section>}
   </div>;
 }

@@ -6,6 +6,7 @@ import { findJob } from "@/lib/jobs-store";
 import { jobPath, type Job } from "@/lib/job-types";
 import { siteOrigin } from "@/lib/seo";
 import { JobApplicationForm } from "@/components/JobApplicationForm";
+import { JobRequirements } from "@/components/JobRequirements";
 
 export const dynamic = "force-dynamic";
 const load = cache(async (id: string) => {
@@ -34,7 +35,7 @@ export default async function JobPage({ params }: { params: { id: string } }) {
     <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <article className="min-w-0 rounded-xl border border-line bg-white p-6 sm:p-8">
         <h2 className="text-xl font-black text-navy">About the role</h2><p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-ink [overflow-wrap:anywhere]">{vacancy.description}</p>
-        {vacancy.requirements && <><h2 className="mt-8 text-xl font-black text-navy">Requirements</h2><p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-ink [overflow-wrap:anywhere]">{vacancy.requirements}</p></>}
+        <JobRequirements text={vacancy.requirements} />
       </article>
       <div id="apply" className="min-w-0 scroll-mt-24 rounded-xl border border-line bg-white p-5 shadow-soft sm:p-8">
         <h2 className="mb-5 text-xl font-black text-navy">Apply for this vacancy</h2>
