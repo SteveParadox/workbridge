@@ -8,6 +8,7 @@ type ButtonLinkProps = {
   variant?: "primary" | "secondary" | "ghost" | "light";
   icon?: LucideIcon;
   className?: string;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 };
 
 const variants = {
@@ -24,11 +25,13 @@ export function ButtonLink({
   children,
   variant = "primary",
   icon: Icon = ArrowRight,
-  className = ""
+  className = "",
+  onClick
 }: ButtonLinkProps) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={`focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold transition ${variants[variant]} ${className}`}
     >
       <span>{children}</span>
