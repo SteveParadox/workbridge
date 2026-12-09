@@ -25,7 +25,6 @@ returns jsonb language plpgsql security invoker set search_path = '' as $$
 declare r public.workbridge_application_email%rowtype; t timestamptz; v_details jsonb; v_token uuid;
 begin
   if p_id is null or p_config_hash is null or p_config_hash !~ '^[0-9a-f]{64}$' then raise exception 'invalid_claim'; end if;
-  -- Reject application or inquiry IDs before touching the shared outbox.
   if not exists (select 1 from public.workbridge_submissions where id=p_id and kind='staff') then return jsonb_build_object('state','missing'); end if;
   select * into r from public.workbridge_application_email where submission_id=p_id for update;
   if not found then return jsonb_build_object('state','missing'); end if;
@@ -48,16 +47,11 @@ begin
 end;
 $$;
 
-
 create or replace function public.workbridge_claim_application_email(p_id uuid,p_config_hash text)
-returns jsonb language plpgsql security invoker set search_path = '' as $
+returns jsonb language plpgsql security invoker set search_path = '' as $$
 declare r public.workbridge_application_email%rowtype; t timestamptz; v_details jsonb; v_token uuid;
 begin
-  if p_id is null or p_config_hash is null or p_config_hash !~ '^[0-9a-f]{64} from public, anon, authenticated;
-grant execute on function public.workbridge_claim_staff_email(uuid,text) to service_role;
-commit;
-notify pgrst,'reload schema';
- then raise exception 'invalid_claim'; end if;
+  if p_id is null or p_config_hash is null or p_config_hash !~ '^[0-9a-f]{64}$' then raise exception 'invalid_claim'; end if;
   if not exists (select 1 from public.workbridge_submissions where id=p_id and kind='application') then return jsonb_build_object('state','missing'); end if;
   select * into r from public.workbridge_application_email where submission_id=p_id for update;
   if not found then return jsonb_build_object('state','missing'); end if;
@@ -78,7 +72,7 @@ notify pgrst,'reload schema';
     lease_until=t+interval '60 seconds',updated_at=t where submission_id=p_id;
   return jsonb_build_object('state','claimed','token',v_token,'attempts',r.attempts+1,'details',v_details);
 end;
-$;
+$$;
 
 revoke all on function public.workbridge_claim_application_email(uuid,text) from public, anon, authenticated;
 grant execute on function public.workbridge_claim_application_email(uuid,text) to service_role;
