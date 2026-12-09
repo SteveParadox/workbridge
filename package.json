@@ -11,7 +11,7 @@
     "test:credentials": "node --test tests/supabase-credentials.test.mjs",
     "test:origins": "node --test tests/site-origin.test.mjs",
     "test:login": "node --test tests/login-guard.test.mjs tests/login-auth.test.mjs",
-    "test:email": "node --test tests/application-email.test.mjs",
+    "test:email": "node --test tests/application-email.test.mjs tests/staff-validation.test.mjs",
     "test:requirements": "node --test tests/job-requirements.test.mjs"
   },
   "dependencies": {

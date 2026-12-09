@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readBounded, BodyTooLarge } from "@/lib/request-body";
 import { uuidPattern } from "@/lib/job-types";
+import { validStaffCount, validStaffDate } from "@/lib/staff-validation.mjs";
 import { processApplicationEmail } from "@/lib/application-email-store";
 import { clientBucket, configured, sameOrigin, saveSubmission, kinds, type Kind } from "@/lib/admin-store";
 
@@ -41,8 +42,7 @@ export async function POST(request: Request) {
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) ||
         !/^[+()\d .-]{7,40}$/.test(details.phone)) return fail("Enter a valid email and phone number.", 400);
-    if (kind === "staff" && (!/^[1-9]\d{0,5}$/.test(details.count) ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(details.startDate) || !Number.isFinite(Date.parse(details.startDate)))) {
+    if (kind === "staff" && (!validStaffCount(details.count) || !validStaffDate(details.startDate))) {
       return fail("Enter a valid staff count and start date.", 400);
     }
     const jobId = form.get("jobId");
@@ -74,14 +74,14 @@ export async function POST(request: Request) {
     if (result === "job_unavailable") return fail("This vacancy is no longer accepting applications. Browse our current jobs.", 409);
     if (result === "limited") return fail("Too many requests. Please try again later.", 429);
     if (typeof result !== "object" || result.status !== "ok") return fail("We could not receive your submission. Please try again or contact us directly.", 503);
-    // The transaction already enqueued the application. Never report a
-    // notification failure as a failed application.
-    if (kind === "application") {
+    // The transaction already enqueued eligible submissions. Never report a
+    // notification failure as a failed submission.
+    if (kind === "application" || kind === "staff") {
       try {
-        const state = await processApplicationEmail(result.id);
-        if (state !== "accepted") console.warn("WorkBridge application email pending or unavailable", {submissionId: result.id,state});
+        const state = await processApplicationEmail(result.id, kind);
+        if (state !== "accepted") console.warn("WorkBridge submission email pending or unavailable", {submissionId: result.id,kind,state});
       } catch {
-        console.warn("WorkBridge application email processing unavailable",{submissionId:result.id});
+        console.warn("WorkBridge submission email processing unavailable",{submissionId:result.id,kind});
       }
     }
     return NextResponse.json({ received: true }, { status: 201 });
