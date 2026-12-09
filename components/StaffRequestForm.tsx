@@ -2,7 +2,8 @@
 
 import { submitForm } from "@/lib/submit-form";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
+import { validStaffCount, validStaffDate } from "@/lib/staff-validation.mjs";
 import { Send } from "lucide-react";
 import { SelectField, TextAreaField, TextField } from "@/components/FormFields";
 import { services } from "@/lib/content";
@@ -73,10 +74,12 @@ export function StaffRequestForm() {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<Partial<Record<keyof StaffForm, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const locked = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
   function update(name: keyof StaffForm, value: string) {
+    if (locked.current || submitted) return;
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
     setSubmitted(false);
@@ -95,19 +98,20 @@ export function StaffRequestForm() {
     if (!values.location.trim()) nextErrors.location = "Enter the company location.";
     if (!values.role.trim()) nextErrors.role = "Select or enter the role needed.";
     if (!values.count.trim()) nextErrors.count = "Enter the number of staff required.";
-    if (Number(values.count) < 1) nextErrors.count = "Staff count must be at least 1.";
-    if (!values.startDate.trim()) nextErrors.startDate = "Select a preferred start date.";
+    else if (!validStaffCount(values.count.trim())) nextErrors.count = "Enter a whole number from 1 to 999999.";
+    if (!validStaffDate(values.startDate)) nextErrors.startDate = "Select a valid preferred start date.";
     return nextErrors;
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || submitted) return;
+    if (locked.current || submitted) return;
 
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    locked.current = true;
     setSubmitting(true);
     setSubmitError("");
     try {
@@ -116,13 +120,15 @@ export function StaffRequestForm() {
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Unable to send your details. Please contact us directly.");
     } finally {
+      locked.current = false;
       setSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5" noValidate>
-      <div className="grid gap-5 md:grid-cols-2">
+    <form onSubmit={onSubmit} className="grid min-w-0 w-full grid-cols-1 gap-5" noValidate>
+      <fieldset disabled={submitting || submitted} className="grid min-w-0 grid-cols-1 gap-5">
+      <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
         <TextField
           label="Full Name"
           value={values.fullName}
@@ -176,6 +182,8 @@ export function StaffRequestForm() {
           label="Number of Staff Required"
           type="number"
           min="1"
+          max="999999"
+          step="1"
           value={values.count}
           onChange={(event) => update("count", event.target.value)}
           error={errors.count}
@@ -195,8 +203,9 @@ export function StaffRequestForm() {
         placeholder="Tell us about shift type, location details, experience expectations, or any special requirements."
       />
 
+      </fieldset>
       <p className="text-sm leading-6 text-muted">
-        Your details will be shared with WorkBridge to respond to your staffing request.
+        Your details will be stored by WorkBridge and sent to its recruitment team through its email provider to respond to your staffing request.
       </p>
       {submitError ? <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-800">{submitError}</p> : null}
 

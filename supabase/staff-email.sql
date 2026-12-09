@@ -15,6 +15,10 @@ end;
 $$;
 revoke all on function public.workbridge_enqueue_application_email() from public, anon, authenticated;
 grant execute on function public.workbridge_enqueue_application_email() to service_role;
+-- Reattach the trigger even if a prior manual setup omitted it.
+drop trigger if exists workbridge_application_email_enqueue on public.workbridge_submissions;
+create trigger workbridge_application_email_enqueue after insert on public.workbridge_submissions
+for each row execute function public.workbridge_enqueue_application_email();
 -- Queue previously missed staff requests for manual administrator recovery only.
 insert into public.workbridge_application_email(submission_id)
 select id from public.workbridge_submissions where kind='staff' and status in ('new','reviewing')

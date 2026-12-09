@@ -100,7 +100,8 @@ test("staff notification contains employer and hiring details, uses fixed recipi
   assert.ok(!("attachments" in body)&&!("bcc" in body)&&!body.text.includes("secret"));
 });
 test("staff email shares safe provider retry handling and refuses missing identifiers", async () => {
-  assert.deepEqual(await sendStaffNotification(input,async()=>new Response(null,{status:429,headers:{"retry-after":"120"}})),{status:"failed",reason:"provider-http-429",retryable:true,retryAfter:120});
+  const staff={...input,details:{...input.details,companyName:"Example",location:"Port Harcourt",role:"Drivers",count:"2",startDate:"2027-01-04"}};
+  assert.deepEqual(await sendStaffNotification(staff,async()=>new Response(null,{status:429,headers:{"retry-after":"120"}})),{status:"failed",reason:"provider-http-429",retryable:true,retryAfter:120});
   assert.deepEqual(await sendStaffNotification({...input,submissionId:null},async()=>assert.fail("unexpected fetch")),{status:"skipped",reason:"submission-reference-missing"});
 });
 test("application payload and key remain compatible with the existing outbox", async () => {
@@ -109,4 +110,11 @@ test("application payload and key remain compatible with the existing outbox", a
     assert.equal(JSON.parse(options.body).text,["A new job application has been received through the WorkBridge website.","","Applicant: Synthetic Applicant","Position: Engineer","Email: candidate@example.net","Phone: 08000000000","Application reference: "+input.submissionId,"","Review the full application and download the CV in the secure administrator dashboard:",input.adminUrl,"","This notification was generated automatically by WorkBridge."].join("\n"));
     return Response.json({id:"old-compatible"});
   });
+});
+
+test("incomplete historical staff records and invalid hiring dates do not send", async () => {
+  const staff={...input,details:{...input.details,companyName:"Example",location:"Port Harcourt",role:"Drivers",count:"2",startDate:"2027-01-04"}};
+  for(const patch of [{companyName:" "},{role:123},{count:"1.5"},{startDate:"2027-02-29"},{requirements:{"text":"wrong type"}}]){
+    assert.deepEqual(await sendStaffNotification({...staff,details:{...staff.details,...patch}},async()=>assert.fail("unexpected send")),{status:"skipped",reason:"staff-details-invalid"});
+  }
 });

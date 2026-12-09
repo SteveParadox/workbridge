@@ -265,7 +265,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
           <div className="mt-5 grid gap-3">
             {result === "saved" ? <Notice success>Status updated successfully.</Notice> : result === "conflict" ? <Notice>This record changed or was removed. Review the latest information before trying again.</Notice> : result === "error" || first(searchParams.error) === "update" ? <Notice>The change could not be saved. Please try again.</Notice> : null}
             {result === "email-accepted" ? <Notice success>Email accepted by the provider. Inbox delivery is not guaranteed.</Notice> : result === "email-pending" ? <Notice>Email remains pending. Check provider configuration or retry after the cooldown.</Notice> : result === "email-busy" ? <Notice>Email is already being processed or waiting for its cooldown.</Notice> : result === "email-review" ? <Notice>Email needs manual review. Check the provider before sending again.</Notice> : result === "email-error" || result === "email-missing" ? <Notice>Email notification could not be processed.</Notice> : null}
-            {emailTrackingUnavailable && <Notice>Email tracking is unavailable. Applications remain accessible.</Notice>}
+            {emailTrackingUnavailable && <Notice>Email tracking is unavailable. Saved submissions remain accessible.</Notice>}
             {failed ? <Notice>Submissions could not be loaded. <a href={adminUrl(kind,status,page,jobId)} className="font-bold underline">Try again</a>.</Notice> : null}
           </div>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-2">
