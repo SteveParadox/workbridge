@@ -143,7 +143,7 @@ function SubmissionCard({ record, kind, status, page, jobId, emailStatus }: { re
         <span className={"shrink-0 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset " + statusStyles[record.status]}>{statusLabels[record.status]}</span>
       </div>
       <p className="mt-3 text-xs text-muted">{dateLabel}</p>
-      {record.kind === "application" && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted"><span>Email notification: {emailStatus ? ({pending:"Pending",sending:"Sending / awaiting recovery",retry:"Retry available after cooldown",accepted:"Accepted by email provider",review:"Manual review required"}[emailStatus.state]) : "Not tracked"}</span>{emailStatus && ["pending","sending","retry"].includes(emailStatus.state) && <form action="/api/admin/application-email" method="post"><input type="hidden" name="id" value={record.id}/><SubmitButton label="Retry email" pendingLabel="Checking…" className={secondary}/></form>}</div>}
+      {(record.kind === "application" || record.kind === "staff") && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted"><span>Email notification: {emailStatus ? ({pending:"Pending",sending:"Sending / awaiting recovery",retry:"Retry available after cooldown",accepted:"Accepted by email provider",review:"Manual review required"}[emailStatus.state]) : "Not tracked"}</span>{emailStatus && ["pending","sending","retry"].includes(emailStatus.state) && <form action="/api/admin/application-email" method="post"><input type="hidden" name="id" value={record.id}/><input type="hidden" name="kind" value={record.kind}/><SubmitButton label="Retry email" pendingLabel="Checking…" className={secondary}/></form>}</div>}
       <dl className="mt-4 grid min-w-0 gap-3 rounded-lg bg-paper p-3 sm:grid-cols-2">
         {["email", "phone"].map(key => details[key] ? (
           <div key={key} className="min-w-0"><dt className="text-xs font-semibold text-muted">{fieldLabels[key]}</dt><dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">{details[key]}</dd></div>
@@ -216,7 +216,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Record
   records = records.slice(0,25);
   let emailStatuses = new Map<string,EmailStatus>();
   let emailTrackingUnavailable = false;
-  try { emailStatuses = await listEmailStatuses(records.filter(record=>record.kind==="application").map(record=>record.id)); } catch { emailTrackingUnavailable = true; }
+  try { emailStatuses = await listEmailStatuses(records.filter(record=>record.kind==="application"||record.kind==="staff").map(record=>record.id)); } catch { emailTrackingUnavailable = true; }
   const active = categories.find(item => item.value === kind)?.label || "All submissions";
   const showing = records.length ? "Showing " + (page * 25 + 1) + "–" + (page * 25 + records.length) + (total !== null ? " of " + total.toLocaleString("en-NG") : "") : "No results on this page";
   return (

@@ -74,14 +74,14 @@ export async function POST(request: Request) {
     if (result === "job_unavailable") return fail("This vacancy is no longer accepting applications. Browse our current jobs.", 409);
     if (result === "limited") return fail("Too many requests. Please try again later.", 429);
     if (typeof result !== "object" || result.status !== "ok") return fail("We could not receive your submission. Please try again or contact us directly.", 503);
-    // The transaction already enqueued the application. Never report a
-    // notification failure as a failed application.
-    if (kind === "application") {
+    // The transaction already enqueued eligible submissions. Never report a
+    // notification failure as a failed submission.
+    if (kind === "application" || kind === "staff") {
       try {
-        const state = await processApplicationEmail(result.id);
-        if (state !== "accepted") console.warn("WorkBridge application email pending or unavailable", {submissionId: result.id,state});
+        const state = await processApplicationEmail(result.id, kind);
+        if (state !== "accepted") console.warn("WorkBridge submission email pending or unavailable", {submissionId: result.id,state});
       } catch {
-        console.warn("WorkBridge application email processing unavailable",{submissionId:result.id});
+        console.warn("WorkBridge submission email processing unavailable",{submissionId:result.id});
       }
     }
     return NextResponse.json({ received: true }, { status: 201 });
