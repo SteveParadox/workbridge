@@ -24,7 +24,7 @@ export default function ApplyPage() {
       </section>
 
       <section className="section-y bg-white">
-        <div className="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="container-x grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div>
             <a href="/jobs" className="focus-ring mb-5 inline-block rounded-lg bg-navy px-5 py-3 text-sm font-bold text-white">Browse available jobs</a>
             <div className="rounded-md border border-line bg-paper p-6">
@@ -38,7 +38,7 @@ export default function ApplyPage() {
               </div>
             </div>
           </div>
-          <div className="rounded-md border border-line bg-white p-5 shadow-soft sm:p-8">
+          <div className="min-w-0 rounded-md border border-line bg-white p-5 shadow-soft sm:p-8">
             <JobApplicationForm />
           </div>
         </div>

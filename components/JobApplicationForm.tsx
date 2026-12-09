@@ -112,9 +112,9 @@ export function JobApplicationForm({ job }: { job?: { id: string; title: string;
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5" noValidate>
-      <fieldset disabled={submitting || submitted} className="grid min-w-0 gap-5">
-      <div className="grid min-w-0 gap-5 md:grid-cols-2">
+    <form onSubmit={onSubmit} className="grid min-w-0 w-full grid-cols-1 gap-5" noValidate>
+      <fieldset disabled={submitting || submitted} className="grid min-w-0 w-full grid-cols-1 gap-5">
+      <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
         <TextField
           label="Full Name"
           value={values.fullName}
